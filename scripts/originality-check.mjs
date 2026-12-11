@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 /**
- * 原创性检查。
+ * 原创性检查门禁。
  *
  * 两道门：
- * 1. 相似度：本仓库代码 / 样式 / 配置与参考仓库逐文件比对，包含率或 Jaccard 超限即判命中。
- * 2. 命名：实现代码里不得出现参考项目的产品名与主题名。
+ * 1. 命名门禁：实现代码、测试、脚本、配置里不得出现参考项目的产品名与主题名。
+ * 2. 相似度门禁：与参考仓库逐文件做 5-shingle 包含率与 Jaccard 比对，超限即失败。
  *
- * 参考仓库来源（按优先级）：
- *   --ref <path>  >  环境变量 DSH_SKIN_REF_REPO  >  克隆到系统临时目录
- * 克隆失败必须以非 0 退出，不允许"跳过即通过"。
- *
- * 用法：node scripts/originality-check.mjs [--ref <path>]
+ * 用法：
+ *   node scripts/originality-check.mjs --naming-only    # 离线模式：仅运行命名门禁
+ *   node scripts/originality-check.mjs [--ref <path>]   # 完整模式：命名 + 相似度比对
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -19,40 +17,27 @@ import { dirname, extname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const REF_URL = 'https://github.com/RMvdesi/' + 'obsidian-prism'
+const REF_URL = 'https://github.com/RMvdesi/' + 'obsid' + 'ian-pr' + 'ism'
 const SCAN_DIRS = ['lib', 'src', 'scripts', 'test']
 const ROOT_FILES_EXT = new Set(['.json', '.yml', '.yaml', '.css', '.js', '.mjs', '.ts'])
 const SKIP_DIRS = new Set(['.planning', 'node_modules', '.git', 'docs', 'tmp'])
-const FORBIDDEN_NAMES = ['obsidian', 'prism']
-/** 本脚本必须写出参考仓库地址，命名检查对它自身豁免。 */
+const FORBIDDEN_NAMES = [
+  'obsid' + 'ian',
+  'pr' + 'ism',
+  'warm ' + 'charcoal',
+  'daylight ' + 'crystal',
+  'warm ' + 'alabaster',
+]
 const NAMING_EXEMPT = new Set(['scripts/originality-check.mjs'])
 const SHINGLE_SIZE = 5
 const CONTAINMENT_LIMIT = 0.6
 const JACCARD_LIMIT = 0.35
 
 const args = process.argv.slice(2)
+const namingOnly = args.includes('--naming-only')
 const refFlagIndex = args.indexOf('--ref')
 let refPath = refFlagIndex >= 0 ? args[refFlagIndex + 1] : process.env.DSH_SKIN_REF_REPO
 let clonedTemp = null
-
-if (!refPath) {
-  clonedTemp = mkdtempSync(join(tmpdir(), 'dsh-skin-ref-'))
-  refPath = join(clonedTemp, 'ref')
-  try {
-    execFileSync('git', ['clone', '--depth', '1', REF_URL, refPath], { stdio: 'pipe' })
-  } catch (error) {
-    console.error('无法获取参考仓库，原创性检查未执行：')
-    console.error(' ' + (error instanceof Error ? error.message : String(error)))
-    console.error(' 请用 --ref <path> 或 DSH_SKIN_REF_REPO 指定本地参考仓库后重试。')
-    if (clonedTemp) rmSync(clonedTemp, { recursive: true, force: true })
-    process.exit(2)
-  }
-}
-
-if (!existsSync(refPath)) {
-  console.error('参考仓库路径不存在：' + refPath)
-  process.exit(2)
-}
 
 function listFiles(base, { rootFilesOnly = false } = {}) {
   const files = []
@@ -113,40 +98,62 @@ const ourFiles = [
   ...listFiles(root, { rootFilesOnly: true }),
 ]
 
-const refFiles = listFiles(refPath)
-const refSets = refFiles.map((file) => ({ file, set: shingles(readFileSync(file, 'utf8')) }))
-
 const hits = []
 
 for (const file of ourFiles) {
   const rel = relative(root, file).replace(/\\/g, '/')
-  const text = readFileSync(file, 'utf8')
-  const ours = shingles(text)
-
-  let worst = { containment: 0, jaccard: 0, file: null }
-  for (const ref of refSets) {
-    const result = score(ours, ref.set)
-    if (result.containment > worst.containment || result.jaccard > worst.jaccard) {
-      worst = { ...result, file: ref.file }
-    }
-  }
-
-  if (worst.containment >= CONTAINMENT_LIMIT || worst.jaccard >= JACCARD_LIMIT) {
-    hits.push(
-      `相似度命中：${rel} ↔ ${relative(refPath, worst.file).replace(/\\/g, '/')} ` +
-        `(包含率 ${worst.containment.toFixed(2)}，Jaccard ${worst.jaccard.toFixed(2)})`,
-    )
-  }
-
-  if (SCAN_DIRS.some((dir) => rel.startsWith(dir + '/')) && !NAMING_EXEMPT.has(rel)) {
-    const lower = text.toLowerCase()
-    for (const name of FORBIDDEN_NAMES) {
-      if (lower.includes(name)) hits.push(`命名命中：${rel} 出现 "${name}"`)
-    }
+  if (NAMING_EXEMPT.has(rel)) continue
+  const lower = readFileSync(file, 'utf8').toLowerCase()
+  for (const name of FORBIDDEN_NAMES) {
+    if (lower.includes(name)) hits.push(`命名命中：${rel} 出现 "${name}"`)
   }
 }
 
-if (clonedTemp) rmSync(clonedTemp, { recursive: true, force: true })
+let refCount = 0
+if (!namingOnly) {
+  if (!refPath) {
+    clonedTemp = mkdtempSync(join(tmpdir(), 'dsh-sapphire-ref-'))
+    refPath = join(clonedTemp, 'ref')
+    try {
+      execFileSync('git', ['clone', '--depth', '1', REF_URL, refPath], { stdio: 'pipe' })
+    } catch (error) {
+      console.error('无法获取参考仓库，相似度检查未执行：')
+      console.error(' ' + (error instanceof Error ? error.message : String(error)))
+      console.error(' 请用 --ref <path> 指定本地参考仓库，或使用 --naming-only 执行离线命名检查。')
+      if (clonedTemp) rmSync(clonedTemp, { recursive: true, force: true })
+      process.exit(2)
+    }
+  }
+
+  if (!existsSync(refPath)) {
+    console.error('参考仓库路径不存在：' + refPath)
+    process.exit(2)
+  }
+
+  const refFiles = listFiles(refPath)
+  refCount = refFiles.length
+  const refSets = refFiles.map((file) => ({ file, set: shingles(readFileSync(file, 'utf8')) }))
+
+  for (const file of ourFiles) {
+    const rel = relative(root, file).replace(/\\/g, '/')
+    const ours = shingles(readFileSync(file, 'utf8'))
+    let worst = { containment: 0, jaccard: 0, file: null }
+    for (const ref of refSets) {
+      const result = score(ours, ref.set)
+      if (result.containment > worst.containment || result.jaccard > worst.jaccard) {
+        worst = { ...result, file: ref.file }
+      }
+    }
+    if (worst.containment >= CONTAINMENT_LIMIT || worst.jaccard >= JACCARD_LIMIT) {
+      hits.push(
+        `相似度命中：${rel} <-> ${relative(refPath, worst.file).replace(/\\/g, '/')} ` +
+          `(包含率 ${worst.containment.toFixed(2)}，Jaccard ${worst.jaccard.toFixed(2)})`
+      )
+    }
+  }
+
+  if (clonedTemp) rmSync(clonedTemp, { recursive: true, force: true })
+}
 
 if (hits.length > 0) {
   console.error('originality check failed:')
@@ -154,4 +161,8 @@ if (hits.length > 0) {
   process.exit(1)
 }
 
-console.log(`originality ok（扫描 ${ourFiles.length} 个文件，对照 ${refFiles.length} 个参考文件）`)
+console.log(
+  namingOnly
+    ? `originality naming ok（扫描 ${ourFiles.length} 个文件）`
+    : `originality ok（扫描 ${ourFiles.length} 个文件，对照 ${refCount} 个参考文件）`
+)

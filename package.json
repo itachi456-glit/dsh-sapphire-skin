@@ -1,14 +1,15 @@
 {
-  "name": "dsh-skin",
-  "version": "0.1.0",
-  "description": "蓝宝石质感的 DSH 皮肤插件：4 套蓝宝石系主题、强调色与圆角档位、晶体刻面质感，可一键还原官方外观。",
+  "name": "dsh-sapphire-skin",
+  "version": "0.4.0",
+  "description": "蓝宝石光学美学 DSH 皮肤套件：4 套原创蓝宝石明暗主题、5 档强调色、3 档圆角、精工光学质感、阻尼动效、沉浸壁纸工作室与可折叠控制面板，一键还原官方外观，卸载零残留。",
   "keywords": [
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
     "skin",
     "theme",
-    "sapphire"
+    "sapphire",
+    "optical-ui"
   ],
   "license": "MIT",
   "type": "module",
@@ -23,12 +24,14 @@
     "lib",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "LICENSE"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
+    "build": "node scripts/build-client.mjs",
     "test": "node --test \"test/**/*.test.mjs\"",
     "verify": "node scripts/verify-bundle.mjs && node --test \"test/**/*.test.mjs\"",
     "check:originality": "node scripts/originality-check.mjs"

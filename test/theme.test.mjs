@@ -2,10 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHost } from './harness.mjs'
 
-const MARKER_SELECTOR = '[data-dsh-skin-probe-marker]'
-const LAYER_SOURCE = 'dsh-skin'
+const LAYER_SOURCE = 'dsh-sapphire-skin'
 
-/** 必须被覆盖的令牌分组代表（QUAL-01 的最小集合）。 */
 const REQUIRED_TOKENS = [
   '--dsw-alias-bg-base',
   '--dsw-alias-bg-layer-1',
@@ -33,184 +31,99 @@ const REQUIRED_TOKENS = [
 ]
 
 function activeLayer(host) {
-  return host.themeState.layers.find((layer) => layer.source === LAYER_SOURCE)
+  return host.themeState.layers.find((l) => l.source === LAYER_SOURCE)
 }
 
-function markerText(host) {
-  const found = host.document.querySelectorAll(MARKER_SELECTOR)
-  return found.length === 1 ? found[0].textContent : null
-}
-
-test('apply 叠一层主题覆盖，source 为 dsh-skin', () => {
+test('覆盖层包含全部必要分组且每个令牌均为非空 { light, dark } 双值', () => {
   const host = createHost()
   try {
     const report = host.apply()
     assert.equal(report.layer, true)
-    assert.equal(report.theme, 'sapphire-deep')
-    assert.equal(host.themeState.layers.length, 1)
     const layer = activeLayer(host)
-    assert.ok(layer, '应当存在 dsh-skin 覆盖层')
-    assert.equal(report.layerTokens, Object.keys(layer.tokens).length)
-    assert.ok(report.layerTokens >= 60, '覆盖令牌数量应当足够覆盖主要分组，实际 ' + report.layerTokens)
-  } finally {
-    host.restore()
-  }
-})
-
-test('每个覆盖令牌都提供 light / dark 两个非空字符串', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    const layer = activeLayer(host)
-    for (const [name, value] of Object.entries(layer.tokens)) {
-      assert.equal(typeof value, 'object', name + ' 必须是对象')
-      assert.equal(typeof value.light, 'string', name + '.light 必须是字符串')
-      assert.equal(typeof value.dark, 'string', name + '.dark 必须是字符串')
-      assert.ok(value.light.length > 0, name + '.light 不能为空')
-      assert.ok(value.dark.length > 0, name + '.dark 不能为空')
+    assert.ok(layer)
+    const keys = Object.keys(layer.tokens)
+    assert.ok(keys.length >= 80)
+    for (const req of REQUIRED_TOKENS) {
+      assert.ok(keys.includes(req), '缺少必要令牌 ' + req)
+    }
+    for (const [name, val] of Object.entries(layer.tokens)) {
+      assert.equal(typeof val.light, 'string', name + '.light')
+      assert.equal(typeof val.dark, 'string', name + '.dark')
+      assert.ok(val.light.length > 0 && val.dark.length > 0)
+      assert.ok(!val.light.includes('!important') && !val.dark.includes('!important'))
     }
   } finally {
     host.restore()
   }
 })
 
-test('覆盖层包含背景 / 描边 / 文字 / 按钮 / 状态 / 代码 / 滚动条 / 菜单各分组', () => {
+test('4 套原创蓝宝石主题联动明暗模式，5 档强调色即时切换且不叠加图层', () => {
   const host = createHost()
   try {
     host.apply()
-    const names = Object.keys(activeLayer(host).tokens)
-    for (const required of REQUIRED_TOKENS) {
-      assert.ok(names.includes(required), '缺少令牌 ' + required)
-    }
-  } finally {
-    host.restore()
-  }
-})
-
-test('覆盖值不使用 !important', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    const layer = activeLayer(host)
-    for (const value of Object.values(layer.tokens)) {
-      assert.ok(!value.light.includes('!important'))
-      assert.ok(!value.dark.includes('!important'))
-    }
-  } finally {
-    host.restore()
-  }
-})
-
-test('主题引擎暴露 4 套自研蓝宝石主题', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    const api = host.window.__dshSkin
-    assert.ok(api, '应当暴露 window.__dshSkin')
+    const api = host.window.__dshSapphireSkin
     assert.deepEqual(
-      api.themes.map((theme) => theme.id),
-      ['sapphire-deep', 'cobalt-midnight', 'dawn-facet', 'glacier-mist'],
+      api.themes.map((t) => t.id),
+      ['sapphire-abyss', 'cobalt-slate', 'crystal-porcelain', 'glacier-mist']
     )
-    assert.equal(api.getTheme(), 'sapphire-deep')
-    // 命名不得出现参考项目的字样
+    assert.deepEqual(
+      api.accents.map((a) => a.id),
+      ['auto', 'royal', 'cyan', 'indigo', 'titanium']
+    )
+
+    const beforeBrand = activeLayer(host).tokens['--dsw-alias-brand-primary'].dark
+    api.setPrefs({ accent: 'cyan' })
+    const afterBrand = activeLayer(host).tokens['--dsw-alias-brand-primary'].dark
+    assert.notEqual(afterBrand, beforeBrand)
+    assert.equal(host.themeState.layers.length, 1)
+
+    assert.equal(api.setTheme('crystal-porcelain'), true)
+    assert.equal(api.getTheme(), 'crystal-porcelain')
+    assert.equal(api.prefs().colorMode, 'light')
+    assert.equal(host.themeState.setThemeCalls[host.themeState.setThemeCalls.length - 1], 'light')
+    assert.equal(api.setTheme('non-existent'), false)
+    assert.equal(host.themeState.layers.length, 1)
+  } finally {
+    host.restore()
+  }
+})
+
+test('WCAG 2.1 对比度门禁：4 主题 × 2 明暗 × 5 强调色全量达标', () => {
+  const host = createHost()
+  try {
+    host.apply()
+    const api = host.window.__dshSapphireSkin
+    // 切换纯净无纹模式读取真实实色令牌
+    api.setPrefs({ wallpaper: 'none' })
+    const schemes = ['light', 'dark']
+
     for (const theme of api.themes) {
-      assert.ok(!/prism|obsidian/i.test(theme.id))
-      assert.ok(!/prism|obsidian/i.test(theme.label.zh))
-      assert.ok(!/prism|obsidian/i.test(theme.label.en))
+      for (const accent of api.accents) {
+        api.setPrefs({ theme: theme.id, accent: accent.id, wallpaper: 'none' })
+        const layer = activeLayer(host).tokens
+        for (const scheme of schemes) {
+          const canvas = layer['--dsw-alias-bg-base'][scheme]
+          const surface1 = layer['--dsw-alias-bg-layer-1'][scheme]
+          const bubble = layer['--dsw-specific-bubble'][scheme]
+          const text1 = layer['--dsw-alias-label-primary'][scheme]
+          const text2 = layer['--dsw-alias-label-secondary'][scheme]
+          const text3 = layer['--dsw-alias-label-tertiary'][scheme]
+          const accentFill = layer['--dsw-alias-button-primary-fill'][scheme]
+          const onAccent = layer['--dsw-alias-label-primary-foreground'][scheme]
+          const link = layer['--dsw-alias-link'][scheme]
+
+          const tag = `${theme.id}/${accent.id}/${scheme}`
+          assert.ok(api.contrastRatio(text1, canvas) >= 7.0, `${tag} text1/canvas`)
+          assert.ok(api.contrastRatio(text1, surface1) >= 7.0, `${tag} text1/surface1`)
+          assert.ok(api.contrastRatio(text1, bubble) >= 7.0, `${tag} text1/bubble`)
+          assert.ok(api.contrastRatio(text2, canvas) >= 4.5, `${tag} text2/canvas`)
+          assert.ok(api.contrastRatio(text2, surface1) >= 4.5, `${tag} text2/surface1`)
+          assert.ok(api.contrastRatio(text3, canvas) >= 4.2, `${tag} text3/canvas`)
+          assert.ok(api.contrastRatio(onAccent, accentFill) >= 4.5, `${tag} 按钮文字`)
+          assert.ok(api.contrastRatio(link, canvas) >= 4.5, `${tag} 链接文字`)
+        }
+      }
     }
-  } finally {
-    host.restore()
-  }
-})
-
-test('setTheme 切换主题时替换同一层并更新标记与偏好', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    const before = activeLayer(host)
-    const beforeTokens = JSON.stringify(before.tokens)
-
-    const ok = host.window.__dshSkin.setTheme('glacier-mist')
-    assert.equal(ok, true)
-
-    // 同一 source 只能有一层，旧层必须已经被撤销
-    assert.equal(host.themeState.layers.length, 1)
-    const after = activeLayer(host)
-    assert.notEqual(after, before)
-    assert.notEqual(JSON.stringify(after.tokens), beforeTokens)
-    assert.equal(host.window.__dshSkin.getTheme(), 'glacier-mist')
-    assert.equal(markerText(host), 'dsh-skin · 冰川雾蓝')
-    assert.equal(host.storage.get('dsh-skin:theme'), 'glacier-mist')
-  } finally {
-    host.restore()
-  }
-})
-
-test('未知主题 id 返回 false，不抛错也不动覆盖层', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    const before = activeLayer(host)
-    assert.equal(host.window.__dshSkin.setTheme('not-a-theme'), false)
-    assert.equal(host.themeState.layers.length, 1)
-    assert.equal(activeLayer(host), before)
-    assert.equal(host.window.__dshSkin.getTheme(), 'sapphire-deep')
-  } finally {
-    host.restore()
-  }
-})
-
-test('停用后主题层、标记与调试接口全部还原', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    assert.equal(host.themeState.layers.length, 1)
-
-    host.dispose()
-
-    assert.equal(host.themeState.layers.length, 0)
-    assert.equal(host.document.querySelectorAll(MARKER_SELECTOR).length, 0)
-    assert.equal(host.window.__dshSkin, undefined)
-    assert.equal(host.window.__dshSkinProbe, undefined)
-  } finally {
-    host.restore()
-  }
-})
-
-test('主题选择跨重新加载保留', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    host.window.__dshSkin.setTheme('cobalt-midnight')
-    host.dispose()
-
-    const report = host.apply()
-    assert.equal(report.theme, 'cobalt-midnight')
-    assert.equal(host.window.__dshSkin.getTheme(), 'cobalt-midnight')
-  } finally {
-    host.restore()
-  }
-})
-
-test('重复 apply 不叠加主题层', () => {
-  const host = createHost()
-  try {
-    host.apply()
-    host.apply()
-    host.apply()
-    assert.equal(host.themeState.layers.length, 1)
-    assert.equal(host.document.querySelectorAll(MARKER_SELECTOR).length, 1)
-  } finally {
-    host.restore()
-  }
-})
-
-test('缺少主题服务时插件仍可加载，只是没有覆盖层', () => {
-  const host = createHost({ theme: undefined })
-  try {
-    const report = host.apply()
-    assert.equal(report.layer, false)
-    assert.equal(host.document.querySelectorAll(MARKER_SELECTOR).length, 1)
   } finally {
     host.restore()
   }

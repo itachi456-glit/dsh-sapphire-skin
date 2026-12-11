@@ -1,15 +1,13 @@
 #!/usr/bin/env node
 /**
- * bundle 与清单形态校验。
- *
- * 守住阶段 1 定下的形态约束：双面包清单、patch 行、客户端 bundle 的注册方式，
- * 以及"零依赖、无安装期构建、体积预算、不用 !important"这些纪律。
+ * bundle、清单与构建同步性门禁校验。
  *
  * 用法：node scripts/verify-bundle.mjs
  */
-import { readFileSync, existsSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildClientSource } from './build-client.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const failures = []
@@ -19,7 +17,7 @@ const expect = (condition, message) => {
 
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8'))
 
-expect(pkg.name === 'dsh-skin', 'package.json: name 必须是 dsh-skin')
+expect(pkg.name === 'dsh-sapphire-skin', 'package.json: name 必须是 dsh-sapphire-skin')
 expect(!pkg.dependencies, 'package.json: 不得声明 dependencies（运行期零第三方依赖）')
 expect(!pkg.scripts?.prepare && !pkg.scripts?.prepack, 'package.json: 不得依赖 prepare / prepack 构建脚本')
 expect(pkg.dsh?.client?.platform === 'web', 'package.json: dsh.client.platform 必须是 web')
@@ -38,24 +36,39 @@ if (existsSync(patchPath)) {
   const patch = readFileSync(patchPath, 'utf8')
   const idLine = patch.split(/\r?\n/).find((line) => /^\s*-?\s*id:/.test(line))
   expect(Boolean(idLine), 'cordis.patch.yml: 缺少 id 行')
-  expect(Boolean(idLine) && /id:\s*dsh-skin\s*$/.test(idLine), 'cordis.patch.yml: id 必须是 dsh-skin，且该行行尾不能有注释')
+  expect(
+    Boolean(idLine) && /id:\s*dsh-sapphire-skin\s*$/.test(idLine),
+    'cordis.patch.yml: id 必须是 dsh-sapphire-skin，且该行行尾不能有注释'
+  )
 }
 
 if (existsSync(clientPath)) {
-  const client = readFileSync(clientPath, 'utf8')
+  const client = readFileSync(clientPath, 'utf8').replace(/\r\n/g, '\n')
+  const expected = buildClientSource()
+  expect(client === expected, 'lib/client.js: 与 src/client/* 构建产物不一致，请运行 npm run build')
   expect(client.includes('window.__ModuleLoader__.load('), 'lib/client.js: 必须用 window.__ModuleLoader__.load 注册')
-  expect(client.includes("id: 'dsh-skin'"), "lib/client.js: 注册 id 必须是 'dsh-skin'")
+  expect(
+    client.includes("id:'dsh-sapphire-skin'") || client.includes("id: 'dsh-sapphire-skin'"),
+    "lib/client.js: 注册 id 必须是 'dsh-sapphire-skin'"
+  )
+  expect(
+    client.includes("const VERSION='" + pkg.version + "'") || client.includes("const VERSION = '" + pkg.version + "'"),
+    'lib/client.js: VERSION 必须与 package.json 一致'
+  )
   expect(client.includes('module.exports'), 'lib/client.js: 必须通过 module.exports 导出')
   expect(!/^\s*import\s/m.test(client), 'lib/client.js: bundle 内不得出现 import 语句')
   expect(!/^\s*export\s/m.test(client), 'lib/client.js: bundle 内不得出现 export 语句')
   expect(!/['"]node:/.test(client), 'lib/client.js: 不得引用 node: 内置模块')
   expect(!client.includes('!important'), 'lib/client.js: 不得使用 !important')
+  expect(!client.includes(':has('), 'lib/client.js: 不得使用 :has() 选择器')
+  expect(!/subtree\s*:\s*true/.test(client), 'lib/client.js: 不得开启全树高频 MutationObserver')
   expect(statSync(clientPath).size <= 120 * 1024, 'lib/client.js: 超出 120 KB 体积预算')
 }
 
 if (existsSync(hostPath)) {
   const host = readFileSync(hostPath, 'utf8')
   expect(/export\s*\{[^}]*\bapply\b/.test(host), 'lib/index.js: 必须导出 apply')
+  expect(host.includes("name = 'dsh-sapphire-skin'"), 'lib/index.js: name 必须是 dsh-sapphire-skin')
 }
 
 if (failures.length > 0) {
@@ -64,4 +77,4 @@ if (failures.length > 0) {
   process.exit(1)
 }
 
-console.log('bundle ok')
+console.log('bundle ok (' + (statSync(clientPath).size / 1024).toFixed(1) + ' KB)')
