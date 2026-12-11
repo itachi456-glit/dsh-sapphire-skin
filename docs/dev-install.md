@@ -33,7 +33,7 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 #    或将 "dsh-sapphire-skin" 加入 ~/.dsh/profiles/desktop/package.json 的 dsh.profile.bundles
 
 # 3) 完全退出并重新打开 DSH 桌面端
-#    界面切换为「深海蓝宝」，右下角出现默认收起的蓝宝石切面微按钮（按 Alt+Shift+S 呼出工作台）
+#    界面切换为「深海蓝宝」，右上角顶栏出现默认收起的蓝宝石切面微按钮（按 Alt+Shift+S 呼出工作台）
 #    开发者工具控制台可通过 window.__dshSapphireSkin 调试，window.__dshSapphireSkinProbe 查看宿主探针
 ```
 
@@ -57,6 +57,6 @@ Web 端使用同一份 `lib/client.js`：
 
 ```powershell
 npm run build              # 重新生成 lib/client.js（自动同步 package.json 版本号）
-npm run verify             # 校验构建同步性、体积预算、禁止模式 + 跑全部 23 项门禁测试
+npm run verify             # 校验构建同步性、体积预算、禁止模式 + 跑全部 24 项门禁测试
 npm run check:originality  # 原创性门禁（离线可加 --naming-only）
 ```

@@ -12,6 +12,14 @@
     "optical-ui"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/itachi456-glit/dsh-sapphire-skin#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itachi456-glit/dsh-sapphire-skin.git"
+  },
+  "bugs": {
+    "url": "https://github.com/itachi456-glit/dsh-sapphire-skin/issues"
+  },
   "type": "module",
   "main": "lib/index.js",
   "exports": {

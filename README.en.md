@@ -53,9 +53,9 @@ Prebuilt `lib/client.js` is committed directly to the repository with no `prepar
 
 ```powershell
 $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
-& $dsh plugin --profile desktop add github:<your-username>/dsh-sapphire-skin
+& $dsh plugin --profile desktop add github:itachi456-glit/dsh-sapphire-skin
 # Same bundle works for web profile:
-& $dsh plugin --profile web add github:<your-username>/dsh-sapphire-skin
+& $dsh plugin --profile web add github:itachi456-glit/dsh-sapphire-skin
 ```
 
 ### npm

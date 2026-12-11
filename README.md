@@ -55,10 +55,10 @@
 ```powershell
 # 桌面端
 $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
-& $dsh plugin --profile desktop add github:<your-username>/dsh-sapphire-skin
+& $dsh plugin --profile desktop add github:itachi456-glit/dsh-sapphire-skin
 
 # Web 端（同一份包）
-& $dsh plugin --profile web add github:<your-username>/dsh-sapphire-skin
+& $dsh plugin --profile web add github:itachi456-glit/dsh-sapphire-skin
 ```
 
 ### 方式二：通过 npm 安装
