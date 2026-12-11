@@ -2,6 +2,8 @@
   "name": "dsh-sapphire-skin",
   "version": "0.4.0",
   "description": "蓝宝石光学美学 DSH 皮肤套件：4 套原创蓝宝石明暗主题、5 档强调色、3 档圆角、精工光学质感、阻尼动效、沉浸壁纸工作室与可折叠控制面板，一键还原官方外观，卸载零残留。",
+  "icon": "assets/icon.svg",
+  "author": "itachi456-glit",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -30,6 +32,7 @@
   },
   "files": [
     "lib",
+    "assets/icon.svg",
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
@@ -47,6 +50,13 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dshReleases": {
+        "0.2.1-rc.3": "compatible",
+        "0.2.2-alpha.2": "compatible",
+        "0.2.2-rc.1": "compatible"
+      }
     },
     "client": {
       "inject": [

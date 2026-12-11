@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C1B3D"/>
+      <stop offset="55%" stop-color="#071026"/>
+      <stop offset="100%" stop-color="#040915"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="64" cy="56" r="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.42"/>
+      <stop offset="58%" stop-color="#2563EB" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gemTop" x1="34" y1="24" x2="94" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="42%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="gemBody" x1="28" y1="50" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="16" y1="10" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.62"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)" stroke="url(#rim)" stroke-width="2"/>
+  <circle cx="64" cy="58" r="48" fill="url(#glow)"/>
+  <circle cx="64" cy="64" r="46" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="10 8 3 8"/>
+  <polygon points="40,28 88,28 106,52 64,104 22,52" fill="url(#gemBody)" fill-opacity="0.92" stroke="#E0F2FE" stroke-width="2" stroke-linejoin="round"/>
+  <polygon points="40,28 88,28 106,52 22,52" fill="url(#gemTop)" fill-opacity="0.88"/>
+  <polygon points="40,28 50,52 64,104 78,52 88,28" fill="#BAE6FD" fill-opacity="0.22" stroke="#E0F2FE" stroke-opacity="0.72" stroke-width="1.4" stroke-linejoin="round"/>
+  <line x1="22" y1="52" x2="106" y2="52" stroke="#E0F2FE" stroke-opacity="0.82" stroke-width="1.5"/>
+  <polygon points="50,52 78,52 64,104" fill="#0EA5E9" fill-opacity="0.24"/>
+  <path d="M96 22 Q96 30 104 30 Q96 30 96 38 Q96 30 88 30 Q96 30 96 22 Z" fill="#EFF9FF"/>
+  <circle cx="32" cy="88" r="2.2" fill="#7DD3FC" fill-opacity="0.85"/>
+  <circle cx="98" cy="82" r="1.8" fill="#A5B4FC" fill-opacity="0.78"/>
+</svg>
