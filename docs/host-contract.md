@@ -17,6 +17,7 @@
 | 副作用回收 | `ctx.effect(fn, label)`，停用时由宿主调用 | `dsh-pet/lib/client.js` 末尾 |
 | 宿主半导出 | ESM，末尾 `export { apply, inject, name }` | `dsh-pet/lib/index.js`、`dsh-better-sidebar/lib/index.js` |
 | 客户端清单字段 | `dsh.client` 支持 `inject` / `platform: "web"` / `immediately: true` | `@deepseek-ai/dsh-client-ui-theme/package.json` |
+| 两个 inject 的语义（真机踩坑后修正） | `package.json` 的 `dsh.client.inject` 写**包名**，宿主据此把依赖行提前加载进模块图；bundle 里 `module.exports.inject` 写**客户端 ctx 的服务名**，客户端 Loader 等这些服务全部就绪才激活 fiber。写成包名会让 fiber 永远 pending、`apply` 永不执行 | `@deepseek-ai/dsh-client-modules/lib/index.js` 的 `resolveMeta` / `graphRow`；`dsh-pet/lib/client.js` 第 18586–18594 行（`["slots","locale","connection","remote","remote.commands","commandUi"]`） |
 | 主题服务 | `ctx.theme` 是 `ThemeRuntime`：`register(definition) => dispose`、`overrideTokens(source, tokens) => dispose`、`getTheme()`、`setTheme(id)`、`setFontSize(px)`、`exportInspectTokens()`；变更事件为 `theme/change` | `@deepseek-ai/dsh-client-ui-theme/lib/types/client/index.d.ts` 第 84–178 行 |
 | 令牌目录 | 别名层为 `--dsw-alias-*`，本机版本共 107 个 | 从 `@deepseek-ai/dsh-client-ui-theme/lib/client.js` 提取 |
 | slot 注册 | `ctx.slots.register(slotId, options, component)` | `@deepseek-ai/dsh-client-ui-slots/README.zh.md` |
@@ -39,25 +40,28 @@
 
 这些测试证明的是**我们自己的代码**在契约假设成立时的行为，不等于宿主行为已被证实。
 
-## 3. 未在真实宿主验证的项
+## 3. 真机验证进展
 
-**当前状态：真机验证被环境阻塞。**
+**当前状态：宿主半已在真机加载；客户端半曾因 inject 语义用错而未激活，已修正待复验。**
 
-本机的 DSH 桌面运行时缺失：`C:\Users\22811\AppData\Local\DSH Tauri` 目录不存在，`dsh` 命令直接报 `Runtime not found. Please run DeepSeekRuntime Desktop to install it first.`。用系统 Node 绕过时，CLI 的 `asar-native.cjs` 预加载依赖 Electron 专有的 `original-fs`，无法在普通 Node 下运行。因此阶段 1 的成功标准 1、2（link 安装后出现探针标记、真实宿主里调用主题 API）**尚未验证**。
+已确认的事实：
 
-`desktop` profile 本身也处于降级状态：其 `package.json` 仍引用指向缺失目录的 `link:` 依赖（`dsh-taiwind`、`dsh-tauri*`），`node_modules` 中对应包已被改名为 `.ignored_*`。
+- 桌面端自带 CLI 在 `...\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd`（0.2.2-rc.5）；PATH 上的 `deepseek-harness\bin\dsh.ps1` 是旧 shim，指向已删除的 `DSH Tauri` 目录。
+- `desktop` profile 原本残留 8 个指向已删除目录的旧 Tauri 依赖与 bundle 条目，导致插件管理器的 reconcile 报 `cannot resolve profile bundle "dsh-taiwind"`；清理这些条目与失效 junction 后，`dsh plugin --profile desktop add link:D:/skins` 成功。
+- `dsh plugin` 只是把参数转发给 profile 目录里的 pnpm，**不会**登记 bundle；把 `dsh-skin` 写进 `dsh.profile.bundles` 后，应用的「插件」页面能看到 `dsh-skin` 且为启用状态 —— 说明宿主半（`lib/index.js`）已被 Loader 加载。
+- 客户端半当时**没有**出现探针标记。根因：bundle 里 `module.exports.inject` 写成了包名，而客户端 Loader 把它当成 ctx 服务名等待，fiber 永远 pending，`apply` 从未执行。已改为 `inject: []`（阶段 1 不依赖任何服务），并在探针里用 `ctx.get(name)` 记录真实存在的服务名。
 
 ## 4. 待真机验证清单
 
-装回 DSH 桌面端后，按 `docs/dev-install.md` 执行并逐条打勾：
+按 `docs/dev-install.md` 执行并逐条打勾：
 
-- [ ] `dsh plugin --profile desktop add link:D:/skins` 成功，profile 的 `dsh.profile.bundles` 出现 `dsh-skin`
-- [ ] 桌面端重启后右下角出现蓝宝石色的 `dsh-skin probe 0.1.0` 标记
+- [x] `dsh plugin --profile desktop add link:D:/skins` 成功，`dsh.profile.bundles` 出现 `dsh-skin`，应用插件页可见且启用
+- [ ] 刷新页面后右下角出现蓝宝石色的 `dsh-skin probe 0.1.0` 标记
 - [ ] 控制台输出 `[dsh-skin] probe`，且 `theme.service` / `theme.getTheme` / `theme.exportInspectTokens` / `theme.overrideTokens` 全部为 `ok: true`
 - [ ] `window.__dshSkinProbe.tokens` 是正数（本机预期 107）
-- [ ] `slots.register` 与 `settings.configForms` 为 `ok: true`；若为 false，记录 `ctx` 上对应的属性名
+- [ ] `window.__dshSkinProbe.services` 记录真实存在的服务名（`theme` / `slots` / `configForms` / `locale` / `settings` / `modules` / `connection` / `remote`）
 - [ ] `require:react` 与 `require:react/jsx-runtime` 为 `ok: true`
-- [ ] 停用插件后标记消失、`html` 上的 `data-dsh-skin-probe` 属性消失
+- [ ] 在插件页停用后标记消失、`html` 上的 `data-dsh-skin-probe` 属性消失；重新启用后恢复
 - [ ] `dsh plugin --profile web add link:D:/skins` 同样通过
 
-若插件完全没有加载（无标记、无控制台输出），优先怀疑 `dsh.client.inject` 里的模块 id：逐个删减 `inject` 数组再试，并把结论回写到本文。
+若插件仍然没有标记，优先看控制台是否有 `client-modules: could not load "dsh-skin"` 之类的报错：那是模块图或 bundle 传输层面的问题，而不是我们的代码。

@@ -14,7 +14,9 @@ test('bundle 以 id dsh-skin 注册并导出 apply', () => {
     assert.equal(host.id, 'dsh-skin')
     assert.equal(typeof host.exports.apply, 'function')
     assert.equal(host.exports.name, 'dsh-skin')
+    // 客户端模块导出的 inject 必须是 ctx 服务名，不是包名；阶段 1 不依赖任何服务
     assert.ok(Array.isArray(host.exports.inject))
+    assert.deepEqual(host.exports.inject, [])
   } finally {
     host.restore()
   }
