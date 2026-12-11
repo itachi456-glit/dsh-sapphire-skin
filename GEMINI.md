@@ -4,13 +4,15 @@
 
 **dsh-skin**
 
-dsh-skin 是 DeepSeek Harness（DSH）的皮肤插件，面向桌面端（DSH Tauri / Electron 桌面壳内的官方 Web GUI），同一份客户端包也可在 `dsh web` 下使用。它把官方界面换成一套"黑曜棱镜"风格：4 套明暗主题、5 档强调色、3 档圆角，以及刻面气泡 / 卡片 / 键帽 / 发丝描边 / 毛玻璃这类光学质感。视觉语言借鉴 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)，代码全部自研，MIT 许可。
+dsh-skin 是 DeepSeek Harness（DSH）的皮肤插件，面向桌面端（DSH Tauri / Electron 桌面壳内的官方 Web GUI），同一份客户端包也可在 `dsh web` 下使用。它把官方界面换成一套**以蓝宝石质感为主**的主题：4 套蓝宝石系明暗主题、5 档强调色、3 档圆角，以及晶体刻面气泡 / 卡片 / 键帽、发丝描边、内发光与毛玻璃这类光学质感。视觉方向对齐 DSH 的蓝色形象。
+
+**原创性要求（硬约束）**：功能与视觉语言参考 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) 的思路，但配色、主题命名、样式表与全部代码必须自研；仓库内不得出现参考项目的源码、样式表、图片或配色表副本，也不得沿用其产品名与主题名（Obsidian / Prism / Warm Charcoal 等）。
 
 **Core Value:** 装上之后，DSH 桌面端能在 30 秒内变成一套好看、可读、并且能一键还原官方外观的主题——不破坏宿主、不留残留。
 
 ### Constraints
 
-- **许可**：MIT。不得复制 Obsidian Prism 的代码或样式表原文，只借鉴设计语言；README 需声明"设计灵感来源、非官方、无关联"。
+- **许可与原创性**：MIT。不得复制 Obsidian Prism 的代码、样式表、图片或配色表原文，只借鉴设计思路；主题命名与色板必须自研；README 需声明"设计灵感来源、非官方、无关联"；仓库需有可自动执行的原创性检查。
 - **依赖**：运行期零第三方 npm 依赖；只允许 peer 依赖宿主已提供的包（`@deepseek-ai/cordis`、客户端 UI 包、React）。
 - **兼容**：同一份客户端包同时支持 `desktop` 与 `web` profile；不修改宿主文件、不注入 CDP、不起本地端口、不读取用户会话数据。
 - **隐私**：不上传任何数据；用户偏好只写宿主设置文档或浏览器本地存储。

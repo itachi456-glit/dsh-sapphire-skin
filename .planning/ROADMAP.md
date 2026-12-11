@@ -20,19 +20,21 @@
 **Goal**: 交付一个能用 `link:` 装进 `desktop` profile 的最小双面包插件，并在真实宿主上验证主题 API、slot 注册、React 解析与卸载还原
 **Mode:** mvp
 **Depends on**: Nothing (first phase)
-**Requirements**: QUAL-04, QUAL-06, DOC-03
+**Requirements**: QUAL-04, QUAL-06, DOC-03, ORIG-01, ORIG-02, ORIG-03
 **Success Criteria** (what must be TRUE):
   1. 执行 `dsh plugin --profile desktop add link:D:/skins` 后，宿主界面出现一个可见的探针标记，说明客户端 bundle 已被加载
   2. 探针能在真实宿主里调用 `ctx.theme.getTheme()`、`overrideTokens()` 并成功撤销，验证结果写入文档
   3. 停用插件后界面与属性完全回到安装前状态，重复加载不产生第二份样式
   4. 仓库提交的预构建 `lib/` 在不运行任何构建脚本的情况下即可被宿主加载
-**Plans**: 4 plans
+  5. 原创性检查脚本对参考仓库跑通，仓库代码与样式无相似度命中
+**Plans**: 5 plans
 
 Plans:
-- [ ] 01-01: 双面包骨架（`package.json` / `cordis.patch.yml` / `lib/index.js` / `lib/client.js`）与零依赖构建脚本
-- [ ] 01-02: 宿主契约探针（主题 API、slot 注册、React 解析、`immediately` 时序）并沉淀结论
-- [ ] 01-03: `ctx.effect` 账本与幂等加载，停用无残留冒烟脚本
-- [ ] 01-04: 本地 `link:` 安装 / 卸载流程与预构建产物提交约定
+- [x] 01-01: 双面包骨架（`package.json` / `cordis.patch.yml` / `lib/index.js` / `lib/client.js`）与 bundle 形态校验脚本
+- [x] 01-02: 宿主契约探针（主题 API、slot 注册、React 解析、`immediately` 时序）并沉淀结论
+- [x] 01-03: `ctx.effect` 账本与幂等加载，停用无残留冒烟测试
+- [x] 01-04: 本地 `link:` 安装 / 卸载流程与预构建产物提交约定
+- [x] 01-05: 原创性基线检查脚本（与参考仓库做相似度比对）
 
 ### Phase 2: 主题引擎
 **Goal**: 4 套主题可通过官方 `ctx.theme` 注册与切换，明暗双值完整，跟随宿主亮 / 暗 / 系统
@@ -40,7 +42,7 @@ Plans:
 **Depends on**: Phase 1
 **Requirements**: THEME-01, THEME-02, THEME-03, QUAL-01, QUAL-02
 **Success Criteria** (what must be TRUE):
-  1. 用户在设置页（或临时调试入口）选择任一主题，界面配色立即切换
+  1. 用户在设置页（或临时调试入口）选择任一蓝宝石系主题，界面配色立即切换
   2. 切换宿主"外观"的亮 / 暗 / 系统后，皮肤自动跟随且文字与控件保持可读
   3. 每套主题都覆盖背景、描边、文字、按钮、状态、代码与 diff、滚动条、菜单与提示各组令牌
   4. 令牌表的双值完整性检查全部通过
@@ -148,7 +150,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6 → 7
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. 宿主契约探针与骨架 | 0/4 | Not started | - |
+| 1. 宿主契约探针与骨架 | 5/5 | Blocked：真机验证待做 | - |
 | 2. 主题引擎 | 0/4 | Not started | - |
 | 3. 光学质感层 | 0/4 | Not started | - |
 | 4. 设置面板与持久化 | 0/5 | Not started | - |

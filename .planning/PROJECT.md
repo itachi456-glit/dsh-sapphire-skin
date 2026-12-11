@@ -2,7 +2,9 @@
 
 ## What This Is
 
-dsh-skin 是 DeepSeek Harness（DSH）的皮肤插件，面向桌面端（DSH Tauri / Electron 桌面壳内的官方 Web GUI），同一份客户端包也可在 `dsh web` 下使用。它把官方界面换成一套"黑曜棱镜"风格：4 套明暗主题、5 档强调色、3 档圆角，以及刻面气泡 / 卡片 / 键帽 / 发丝描边 / 毛玻璃这类光学质感。视觉语言借鉴 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism)，代码全部自研，MIT 许可。
+dsh-skin 是 DeepSeek Harness（DSH）的皮肤插件，面向桌面端（DSH Tauri / Electron 桌面壳内的官方 Web GUI），同一份客户端包也可在 `dsh web` 下使用。它把官方界面换成一套**以蓝宝石质感为主**的主题：4 套蓝宝石系明暗主题、5 档强调色、3 档圆角，以及晶体刻面气泡 / 卡片 / 键帽、发丝描边、内发光与毛玻璃这类光学质感。视觉方向对齐 DSH 的蓝色形象。
+
+**原创性要求（硬约束）**：功能与视觉语言参考 [Obsidian Prism](https://github.com/RMvdesi/obsidian-prism) 的思路，但配色、主题命名、样式表与全部代码必须自研；仓库内不得出现参考项目的源码、样式表、图片或配色表副本，也不得沿用其产品名与主题名（Obsidian / Prism / Warm Charcoal 等）。
 
 ## Core Value
 
@@ -16,10 +18,10 @@ dsh-skin 是 DeepSeek Harness（DSH）的皮肤插件，面向桌面端（DSH Ta
 
 ### Active
 
-- [ ] 用户可在设置中选择 4 套主题（2 暗 2 亮）之一并立即生效
+- [ ] 用户可在设置中选择 4 套蓝宝石系主题之一（深海蓝宝 / 午夜钴蓝 / 晨晶蓝 / 冰川雾蓝，2 暗 2 亮）并立即生效
 - [ ] 皮肤跟随宿主的亮 / 暗 / 系统偏好，切换明暗时文字始终可读
 - [ ] 用户可切换 5 档强调色与 3 档圆角
-- [ ] 界面呈现光学质感（刻面消息气泡、文件变更条、Artifact 卡片、石墨键帽、0.5px 发丝描边、毛玻璃浮层），且可单独关闭退回纯配色
+- [ ] 界面呈现蓝宝石光学质感（晶体刻面消息气泡、文件变更条、Artifact 卡片、石墨键帽、0.5px 发丝描边、内发光与毛玻璃浮层），且可单独关闭退回纯配色
 - [ ] 用户的选择跨重启持久化，并可一键还原官方默认外观
 - [ ] 停用 / 卸载插件后宿主 UI 完全还原，无残留样式或属性
 - [ ] 同一插件在 `desktop` 与 `web` 两个 profile 都能安装运行
@@ -58,7 +60,7 @@ dsh-skin 是 DeepSeek Harness（DSH）的皮肤插件，面向桌面端（DSH Ta
 
 ## Constraints
 
-- **许可**：MIT。不得复制 Obsidian Prism 的代码或样式表原文，只借鉴设计语言；README 需声明"设计灵感来源、非官方、无关联"。
+- **许可与原创性**：MIT。不得复制 Obsidian Prism 的代码、样式表、图片或配色表原文，只借鉴设计思路；主题命名与色板必须自研；README 需声明"设计灵感来源、非官方、无关联"；仓库需有可自动执行的原创性检查。
 - **依赖**：运行期零第三方 npm 依赖；只允许 peer 依赖宿主已提供的包（`@deepseek-ai/cordis`、客户端 UI 包、React）。
 - **兼容**：同一份客户端包同时支持 `desktop` 与 `web` profile；不修改宿主文件、不注入 CDP、不起本地端口、不读取用户会话数据。
 - **隐私**：不上传任何数据；用户偏好只写宿主设置文档或浏览器本地存储。
@@ -71,6 +73,8 @@ dsh-skin 是 DeepSeek Harness（DSH）的皮肤插件，面向桌面端（DSH Ta
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
 | 借鉴设计、自研实现，MIT 许可 | 避免 GPL-3.0 传染与强制署名义务 | — Pending |
+| 主题以蓝宝石质感为主，命名与色板自研 | 用户 2026-12-11 明确要求：贴切 DSH 蓝色形象且不可侵权参考项目 | — Pending |
+| 仓库内置原创性检查脚本（与参考仓库做相似度比对） | 把"不侵权"从口头承诺变成可执行的门禁 | — Pending |
 | 用官方 `ctx.theme.register` / `overrideTokens`，而不是自己往 `:root` 写 CSS 变量 | 官方 API 天然可撤销、随宿主亮暗切换、卸载即还原 | — Pending |
 | 包名与仓库名均为 `dsh-skin` | 用户指定 | ⚠️ Revisit：皮肤中心类工具按 `dsh-client-ui-skin-*` 识别，后续可补 `skin.json` 兼容 |
 | v1 只做主题配色 + 光学质感 | 用户选择；动效 / Dock / 壁纸进入 v2 | — Pending |

@@ -7,7 +7,7 @@
 
 ### 主题（THEME）
 
-- [ ] **THEME-01**: 用户可在设置页选择 4 套主题之一（Obsidian Dark / Warm Charcoal / Daylight Crystal / Warm Alabaster），界面立即生效，无需刷新
+- [ ] **THEME-01**: 用户可在设置页选择 4 套蓝宝石系主题之一（深海蓝宝 Sapphire Deep / 午夜钴蓝 Cobalt Midnight / 晨晶蓝 Crystal Dawn / 冰川雾蓝 Glacier Mist），界面立即生效，无需刷新
 - [ ] **THEME-02**: 用户在宿主"外观"里切换亮 / 暗 / 系统偏好时，皮肤自动跟随
 - [ ] **THEME-03**: 每个覆盖令牌都提供明暗两个值，用户切换明暗后文字与控件保持可读
 - [ ] **THEME-04**: 用户可一键还原官方默认外观（令牌、质感、设置入口全部回到官方状态）
@@ -46,6 +46,12 @@
 - [ ] **QUAL-04**: 运行期零第三方依赖
 - [ ] **QUAL-05**: 客户端 bundle 体积不超过预算（初定 120 KB 未压缩）
 - [ ] **QUAL-06**: 重复加载或 HMR 不产生重复样式表、重复属性或重复注册
+
+### 原创性（ORIG）
+
+- [ ] **ORIG-01**: 仓库不含参考项目的任何源码、样式表、图片或配色表副本，原创性检查脚本可通过
+- [ ] **ORIG-02**: 主题命名、色板与质感实现均为自研，不沿用参考项目的产品名与主题名
+- [ ] **ORIG-03**: 文档明确声明设计灵感来源，且声明本项目非官方、与参考项目无关联
 
 ### 文档与发布（DOC）
 
@@ -95,6 +101,9 @@
 | QUAL-04 | Phase 1 | Pending |
 | QUAL-06 | Phase 1 | Pending |
 | DOC-03 | Phase 1 | Pending |
+| ORIG-01 | Phase 1 | Pending |
+| ORIG-02 | Phase 1 | Pending |
+| ORIG-03 | Phase 1 | Pending |
 | THEME-01 | Phase 2 | Pending |
 | THEME-02 | Phase 2 | Pending |
 | THEME-03 | Phase 2 | Pending |
@@ -121,8 +130,8 @@
 | DOC-02 | Phase 7 | Pending |
 
 **Coverage:**
-- v1 requirements: 27 total
-- Mapped to phases: 27
+- v1 requirements: 30 total
+- Mapped to phases: 30
 - Unmapped: 0 ✓
 
 ---
