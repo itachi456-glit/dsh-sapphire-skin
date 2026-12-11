@@ -32,8 +32,13 @@ Built natively on top of DSH's official Cordis + Theme + Slots extension points 
 - **Default Liquid Sapphire Precision Optics**: 3 async GPU aurora orbs + **dual-tier 32px / 128px optical coordinate grid & `+` reticles** + **interactive pointer optical probe illuminating nearby grid cells** + **grid-routed photon data pulses with 90° corner flashes** + **slow-rotating distant telemetry arcs** + **subtle oblique optical sweep** (25fps throttled, 0fps sleep when hidden).
 - Local **Image (PNG / JPG / WebP) & Video (MP4 / WebM)** wallpaper import stored locally in browser `IndexedDB` (never uploaded) with Blur / Brightness / Scrim sliders.
 
-### 5. Empty-Home Sapphire Dashboard & Interactive Companions
-- **Home Insights Card**: Appears cleanly above the composer on new-session home screens with real local session/workspace metrics and an **18-week Sapphire Activity Heatmap**; collapses neatly into a top-left pill and hides automatically during active chats.
+### 5. 5-Tab Sapphire Command Hub & Interactive Companions
+- **5-Tab Empty-Home Command Hub** (`Overview / Todo / Focus / Prompts / More`): Appears cleanly above the composer on new-session screens, collapses into a top-left pill, and hides automatically during active chats:
+  - **Overview**: Live `HH:MM` clock, active streak badge, click-to-cycle theme card, and a calendar-aligned **18-week Sapphire Activity Heatmap** with month ruler, weekday ruler (Mon–Sun), today highlight ring, and instant hover/click date detail bar (local activity stored only in `localStorage`).
+  - **Todo**: Enter-to-add checklist with toggle, delete, and clear-completed actions.
+  - **Focus (Sapphire Pomodoro)**: `25m / 5m / 15m` modes with progress bar; keeps running when collapsed and displays the live countdown inside the top-left pill.
+  - **Prompts**: 4 built-in bilingual presets + custom prompt CRUD; one-click fills the composer input directly (falls back to clipboard copy).
+  - **More**: Click-to-copy workspace list and keyboard shortcuts reference.
 - **Interactive Composer Hero + Mini Sapphire Followers**: Autonomous patrol, fenced dragging (≤ 180px above composer), gravity free-fall bounce, and landing sapphire ripples. When [dsh-pet](https://github.com/PC2005-cloud/dsh-pet) is installed locally, the hero streams its local transparent action clips (idle, walk, drag, tap, nap) while Crystal Jelly & Star Shard follow closely as mini sapphire guardian pets.
 
 ### 6. Top-Right Studio Launcher & One-Click Restore
@@ -71,6 +76,24 @@ $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\ds
 ```
 
 Enable `dsh-sapphire-skin` inside DSH's Plugins view (or add `"dsh-sapphire-skin"` to `dsh.profile.bundles`) and restart the app.
+
+---
+
+## Updating
+
+When a new version is released, run the command matching your installation method and **restart DSH Desktop** (all preferences, todos, prompts, activity calendar, and local wallpapers are stored in browser `localStorage` / `IndexedDB` and are **fully preserved across updates**):
+
+- **Installed via GitHub** (refreshes to latest `main`):
+  ```powershell
+  $dsh = "$env:LOCALAPPDATA\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd"
+  & $dsh plugin --profile desktop add github:itachi456-glit/dsh-sapphire-skin
+  # Use --profile web for dsh web
+  ```
+- **Installed via npm / Plugin Market**: Click update in DSH Plugins view, or run:
+  ```powershell
+  & $dsh plugin --profile desktop add dsh-sapphire-skin@latest
+  ```
+- **Installed via local `link:`**: Run `git pull` in your clone and restart DSH Desktop.
 
 ---
 

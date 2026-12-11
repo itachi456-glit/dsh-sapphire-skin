@@ -7,13 +7,10 @@
  * - 内置 sRGB 合成与 WCAG 2.1 对比度计算函数，供测试门禁直接校验。
  */
 
-const SEED_KEYS = [
-  'canvas', 'surface1', 'surface2', 'surface3', 'overlay', 'sidebar', 'bubble', 'input',
-  'text1', 'text2', 'text3', 'accentFill', 'accentHover', 'accentText',
-  'codeBg', 'tooltipBg', 'toastBg', 'toastLabel', 'onAccent',
-]
+const SEED_KEYS = 'canvas surface1 surface2 surface3 overlay sidebar bubble input text1 text2 text3 accentFill accentHover accentText codeBg tooltipBg toastBg toastLabel onAccent'.split(' ')
 
-function mkSeed(mode, vals) {
+function mkSeed(mode, raw) {
+  const vals = raw.split(' ')
   const out = { mode }
   for (let i = 0; i < SEED_KEYS.length; i++) out[SEED_KEYS[i]] = vals[i]
   return out
@@ -24,61 +21,29 @@ const THEMES = [
     id: 'sapphire-abyss',
     tone: 'dark',
     label: { zh: '深海蓝宝', en: 'Sapphire Abyss' },
-    dark: mkSeed('dark', [
-      '#060C1A', '#0A1328', '#0F1C38', '#16274C', '#192C54', '#040915', '#0D1933', '#0B162E',
-      '#EAF1FF', '#A6BCE6', '#809AC9', '#2356D8', '#2C63EB', '#72A6FF',
-      '#081022', '#050B18', '#112042', '#EAF1FF', '#FFFFFF',
-    ]),
-    light: mkSeed('light', [
-      '#F2F6FC', '#FFFFFF', '#EBF2FB', '#DFE9F7', '#FFFFFF', '#E5EEF9', '#E7F0FC', '#FFFFFF',
-      '#0A162D', '#33486E', '#4E658C', '#1D51D8', '#1642B8', '#1D51D8',
-      '#EEF4FC', '#0A162D', '#0A162D', '#F2F6FC', '#FFFFFF',
-    ]),
+    dark: mkSeed('dark', '#060C1A #0A1328 #0F1C38 #16274C #192C54 #040915 #0D1933 #0B162E #EAF1FF #A6BCE6 #809AC9 #2356D8 #2C63EB #72A6FF #081022 #050B18 #112042 #EAF1FF #FFFFFF'),
+    light: mkSeed('light', '#F2F6FC #FFFFFF #EBF2FB #DFE9F7 #FFFFFF #E5EEF9 #E7F0FC #FFFFFF #0A162D #33486E #4E658C #1D51D8 #1642B8 #1D51D8 #EEF4FC #0A162D #0A162D #F2F6FC #FFFFFF'),
   },
   {
     id: 'cobalt-slate',
     tone: 'dark',
     label: { zh: '午夜钴蓝', en: 'Cobalt Slate' },
-    dark: mkSeed('dark', [
-      '#070B13', '#0C121F', '#121A2C', '#19243B', '#1C2842', '#050810', '#0F1727', '#0D1422',
-      '#E6ECF7', '#9FB2CF', '#7E93B5', '#214CC4', '#2B5AD6', '#6F9CF5',
-      '#090E18', '#050810', '#131D30', '#E6ECF7', '#FFFFFF',
-    ]),
-    light: mkSeed('light', [
-      '#F4F6FA', '#FFFFFF', '#ECEFF6', '#E1E6F0', '#FFFFFF', '#E7ECF4', '#E9EEF7', '#FFFFFF',
-      '#0C1422', '#394761', '#52627E', '#214BC2', '#193CA1', '#214BC2',
-      '#F0F3F9', '#0C1422', '#0C1422', '#F4F6FA', '#FFFFFF',
-    ]),
+    dark: mkSeed('dark', '#070B13 #0C121F #121A2C #19243B #1C2842 #050810 #0F1727 #0D1422 #E6ECF7 #9FB2CF #7E93B5 #214CC4 #2B5AD6 #6F9CF5 #090E18 #050810 #131D30 #E6ECF7 #FFFFFF'),
+    light: mkSeed('light', '#F4F6FA #FFFFFF #ECEFF6 #E1E6F0 #FFFFFF #E7ECF4 #E9EEF7 #FFFFFF #0C1422 #394761 #52627E #214BC2 #193CA1 #214BC2 #F0F3F9 #0C1422 #0C1422 #F4F6FA #FFFFFF'),
   },
   {
     id: 'crystal-porcelain',
     tone: 'light',
     label: { zh: '晨晶蓝瓷', en: 'Crystal Porcelain' },
-    light: mkSeed('light', [
-      '#E3EEFC', '#F7FBFF', '#E7F1FD', '#D7E6FC', '#F9FCFF', '#DCE9FA', '#E0ECFD', '#F8FBFF',
-      '#081733', '#26416E', '#3E5B8A', '#1B52DE', '#1341BC', '#164AD1',
-      '#EBF3FE', '#081733', '#081733', '#F4F8FF', '#FFFFFF',
-    ]),
-    dark: mkSeed('dark', [
-      '#071021', '#0C1830', '#122242', '#192E57', '#1D3461', '#050B18', '#0F1E3A', '#0C1932',
-      '#ECF3FF', '#AAC1E8', '#829CC9', '#2458DD', '#2E66F0', '#7BAEFF',
-      '#091428', '#050B18', '#122242', '#ECF3FF', '#FFFFFF',
-    ]),
+    light: mkSeed('light', '#E3EEFC #F7FBFF #E7F1FD #D7E6FC #F9FCFF #DCE9FA #E0ECFD #F8FBFF #081733 #26416E #3E5B8A #1B52DE #1341BC #164AD1 #EBF3FE #081733 #081733 #F4F8FF #FFFFFF'),
+    dark: mkSeed('dark', '#071021 #0C1830 #122242 #192E57 #1D3461 #050B18 #0F1E3A #0C1932 #ECF3FF #AAC1E8 #829CC9 #2458DD #2E66F0 #7BAEFF #091428 #050B18 #122242 #ECF3FF #FFFFFF'),
   },
   {
     id: 'glacier-mist',
     tone: 'light',
     label: { zh: '冰川雾蓝', en: 'Glacier Mist' },
-    light: mkSeed('light', [
-      '#DCF0F5', '#F3FBFC', '#E1F2F7', '#CEE8F0', '#F6FCFD', '#D3EAF1', '#DBEFF5', '#F5FCFD',
-      '#071D29', '#20495E', '#356075', '#0B688A', '#08526E', '#0A6282',
-      '#E6F4F8', '#071D29', '#071D29', '#F1F9FB', '#FFFFFF',
-    ]),
-    dark: mkSeed('dark', [
-      '#050D14', '#091520', '#0F202E', '#162D40', '#1A344A', '#040A10', '#0C1B27', '#091622',
-      '#E6F1F7', '#9EB8C9', '#7C99AD', '#176A99', '#1E7CB0', '#62BBE6',
-      '#061019', '#040A10', '#0F202E', '#E6F1F7', '#FFFFFF',
-    ]),
+    light: mkSeed('light', '#DCF0F5 #F3FBFC #E1F2F7 #CEE8F0 #F6FCFD #D3EAF1 #DBEFF5 #F5FCFD #071D29 #20495E #356075 #0B688A #08526E #0A6282 #E6F4F8 #071D29 #071D29 #F1F9FB #FFFFFF'),
+    dark: mkSeed('dark', '#050D14 #091520 #0F202E #162D40 #1A344A #040A10 #0C1B27 #091622 #E6F1F7 #9EB8C9 #7C99AD #176A99 #1E7CB0 #62BBE6 #061019 #040A10 #0F202E #E6F1F7 #FFFFFF'),
   },
 ]
 
@@ -210,123 +175,145 @@ function deriveTokens(seed, opts) {
   const sb = surf(seed.sidebar, 'sidebar')
   const t1a = (p) => alpha(t1, p)
   const afa = (p) => alpha(af, p)
+  const B0 = '#000000'
+  const W0 = '#ffffff'
   const mnu = alpha(seed.overlay, dark ? 84 : 88)
   const t = {}
   const add = (pfx, obj) => {
     for (const k of Object.keys(obj)) t[pfx + k] = obj[k]
   }
 
-  add('--dsw-alias-', {
-    'bg-base': surf(seed.canvas, 'base'),
-    'bg-layer-1': s1,
-    'bg-layer-2': s2,
-    'bg-layer-3': s3,
-    'bg-overlay': surf(seed.overlay, 'overlay'),
-    'bg-module-platform': s2,
-    'bg-multi-select': s2,
-    'bg-document-preview': s2,
-    'bg-skeleton': t1a(6),
-    'bg-document-selection': afa(32),
-    'bg-mask-1': alpha('#000000', dark ? 52 : 24),
-    'bg-mask-2': alpha('#000000', dark ? 24 : 12),
-    'bg-mask-3': alpha('#000000', 48),
-    'bg-mask-photo': alpha('#000000', 88),
-    'bg-mask-drop': dark ? alpha(seed.canvas, 72) : alpha('#ffffff', 72),
-    'border-l1': t1a(dark ? 7 : 6),
-    'border-l2': t1a(dark ? 11 : 10),
-    'border-l2-darkmode-thin': t1a(7),
-    'border-l3': t1a(dark ? 16 : 14),
-    'border-l4': t1a(dark ? 22 : 18),
-    'border-inverted': t1a(7),
-    'border-inverted2': t1a(9),
+  const A = '--dsw-alias-'
+  add(A, {
     'brand-primary': af,
     'brand-primary-invert': seed.canvas,
     'brand-text': t1,
     'brand-primary-new-colorprimary-new-color': af,
-    'button-primary-fill': af,
-    'button-primary-hover': ah,
-    'button-primary-dimmed': mix(af, 18, seed.surface1),
-    'button-info-fill': af,
-    'button-info-hover': ah,
-    'button-contrast-fill': mix(t1, 86, seed.canvas),
-    'button-elevated-fill': s1,
-    'button-floating-fill': s2,
-    'button-floating-hover': s3,
-    'button-ghost-active-border': seed.text3,
-    'button-ghost-active-fill': s2,
-    'button-ghost-active-hover': s3,
-    'button-tool-bar-fill': t1a(30),
-    'button-tool-bar-fill-invisible': t1a(18),
-    'button-tool-bar-hover': t1a(44),
-    'interactive-bg-hover': t1a(6),
-    'interactive-bg-active': t1a(10),
-    'interactive-bg-hover-accent': afa(16),
-    'interactive-bg-hover-solid': s3,
-    'interactive-bg-hover-danger': alpha('#ec1313', dark ? 16 : 6),
-    'label-primary': t1,
-    'label-secondary': seed.text2,
-    'label-tertiary': seed.text3,
-    'label-caption': mix(seed.text3, 86, seed.canvas),
-    'label-dimmed': mix(seed.text2, 42, seed.canvas),
-    'label-primary-bluish': mix(at, 68, t1),
-    'label-primary-dimmed': t1,
-    'label-primary-foreground': seed.onAccent,
-    'label-primary-inverted': seed.canvas,
-    'label-document-preview': seed.text2,
-    'label-shimmer': alpha(dark ? '#ffffff' : '#000000', dark ? 42 : 28),
-    'label-deep-diving': at,
-    'label-deep-diving-shimmer': mix(at, 55, t1),
     'menu-icon': seed.text2,
     link: at,
-    'markdown-code-block': seed.codeBg,
-    'markdown-code-block-banner': s2,
-    'markdown-inline-code': mix(af, 12, seed.surface1),
-    'markdown-citation': s2,
-    'markdown-placeholder': s2,
-    'markdown-tag': s3,
-    'markdown-code-segment-selected': s3,
-    'markdown-code-segment-unselected': seed.codeBg,
     'state-business-primary': at,
     'state-business-tertiary': mix(af, 18, seed.canvas),
-    'scrollbar-bg-l1': t1a(16),
-    'scrollbar-bg-l2': t1a(22),
-    'scrollbar-hover-l1': t1a(30),
-    'scrollbar-hover-l2': t1a(38),
-    'switch-thumb': dark ? mix(t1, 60, seed.canvas) : '#ffffff',
+    'switch-thumb': dark ? mix(t1, 60, seed.canvas) : W0,
     'toast-bg': seed.toastBg,
     'toast-label': seed.toastLabel,
     'tooltip-bg': seed.tooltipBg,
-    'tooltip-key-bg': mix(seed.tooltipBg, 82, '#ffffff'),
+    'tooltip-key-bg': mix(seed.tooltipBg, 82, W0),
     'turn-trigger-bg': seed.codeBg,
     'turn-trigger-bg-hover': t1a(8),
     'settings-card-fill': s1,
     'settings-card-stroke': t1a(9),
-    'onboarding-accent': at,
-    'onboarding-card-fill': s1,
-    'onboarding-checkbox-border': t1a(14),
-    'onboarding-secondary-fill': s2,
     'menu-group-header-fill': alpha(seed.surface3, 92),
   })
+  add(A + 'bg-', {
+    base: surf(seed.canvas, 'base'),
+    'layer-1': s1,
+    'layer-2': s2,
+    'layer-3': s3,
+    overlay: surf(seed.overlay, 'overlay'),
+    'module-platform': s2,
+    'multi-select': s2,
+    'document-preview': s2,
+    skeleton: t1a(6),
+    'document-selection': afa(32),
+    'mask-1': alpha(B0, dark ? 52 : 24),
+    'mask-2': alpha(B0, dark ? 24 : 12),
+    'mask-3': alpha(B0, 48),
+    'mask-photo': alpha(B0, 88),
+    'mask-drop': dark ? alpha(seed.canvas, 72) : alpha(W0, 72),
+  })
+  add(A + 'border-', {
+    l1: t1a(dark ? 7 : 6),
+    l2: t1a(dark ? 11 : 10),
+    'l2-darkmode-thin': t1a(7),
+    l3: t1a(dark ? 16 : 14),
+    l4: t1a(dark ? 22 : 18),
+    inverted: t1a(7),
+    inverted2: t1a(9),
+  })
+  add(A + 'button-', {
+    'primary-fill': af,
+    'primary-hover': ah,
+    'primary-dimmed': mix(af, 18, seed.surface1),
+    'info-fill': af,
+    'info-hover': ah,
+    'contrast-fill': mix(t1, 86, seed.canvas),
+    'elevated-fill': s1,
+    'floating-fill': s2,
+    'floating-hover': s3,
+    'ghost-active-border': seed.text3,
+    'ghost-active-fill': s2,
+    'ghost-active-hover': s3,
+    'tool-bar-fill': t1a(30),
+    'tool-bar-fill-invisible': t1a(18),
+    'tool-bar-hover': t1a(44),
+  })
+  add(A + 'interactive-bg-', {
+    hover: t1a(6),
+    active: t1a(10),
+    'hover-accent': afa(16),
+    'hover-solid': s3,
+    'hover-danger': alpha('#ec1313', dark ? 16 : 6),
+  })
+  add(A + 'label-', {
+    primary: t1,
+    secondary: seed.text2,
+    tertiary: seed.text3,
+    caption: mix(seed.text3, 86, seed.canvas),
+    dimmed: mix(seed.text2, 42, seed.canvas),
+    'primary-bluish': mix(at, 68, t1),
+    'primary-dimmed': t1,
+    'primary-foreground': seed.onAccent,
+    'primary-inverted': seed.canvas,
+    'document-preview': seed.text2,
+    shimmer: alpha(dark ? W0 : B0, dark ? 42 : 28),
+    'deep-diving': at,
+    'deep-diving-shimmer': mix(at, 55, t1),
+  })
+  add(A + 'markdown-', {
+    'code-block': seed.codeBg,
+    'code-block-banner': s2,
+    'inline-code': mix(af, 12, seed.surface1),
+    citation: s2,
+    placeholder: s2,
+    tag: s3,
+    'code-segment-selected': s3,
+    'code-segment-unselected': seed.codeBg,
+  })
+  add(A + 'scrollbar-', {
+    'bg-l1': t1a(16),
+    'bg-l2': t1a(22),
+    'hover-l1': t1a(30),
+    'hover-l2': t1a(38),
+  })
+  add(A + 'onboarding-', {
+    accent: at,
+    'card-fill': s1,
+    'checkbox-border': t1a(14),
+    'secondary-fill': s2,
+  })
 
-  add('--dsw-specific-', {
+  const P = '--dsw-specific-'
+  add(P, {
     bubble: surf(seed.bubble, 'layer2'),
     'bubble-highlight': mix(af, 16, seed.bubble),
     'input-major': surf(seed.input, 'layer1'),
     'login-input': s2,
     selector: s2,
     tip: s2,
-    'sidebar-fill': sb,
-    'sidebar-nav-item-active': mix(af, 14, seed.sidebar),
-    'sidebar-nav-item-active-accent': mix(af, 24, seed.sidebar),
-    'sidebar-nav-item-hover': t1a(6),
-    'sidebar-glass-fill': sb,
-    'sidebar-glass-collapsed-fill': sb,
-    'sidebar-tint': afa(10),
-    'sidebar-wash-top': afa(11),
-    'sidebar-wash-top-clear': afa(0),
-    'sidebar-wash-bottom': afa(9),
-    'sidebar-wash-bottom-clear': afa(0),
     menu: mnu,
+  })
+  add(P + 'sidebar-', {
+    fill: sb,
+    'nav-item-active': mix(af, 14, seed.sidebar),
+    'nav-item-active-accent': mix(af, 24, seed.sidebar),
+    'nav-item-hover': t1a(6),
+    'glass-fill': sb,
+    'glass-collapsed-fill': sb,
+    tint: afa(10),
+    'wash-top': afa(11),
+    'wash-top-clear': afa(0),
+    'wash-bottom': afa(9),
+    'wash-bottom-clear': afa(0),
   })
 
   t['--dsw-menu-surface-fill'] = mnu

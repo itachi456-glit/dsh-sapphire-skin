@@ -22,23 +22,22 @@ function createManagedStyle(doc, id) {
     el.setAttribute('data-plugin', PLUGIN_ID)
     el.setAttribute('type', 'text/css')
   }
+  const rm = () => {
+    if (el && el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el)
+    else if (el && typeof el.remove === 'function') el.remove()
+  }
   return {
     set(css) {
       if (!el || !host) return
       if (!css) {
-        if (el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el)
-        else if (typeof el.remove === 'function') el.remove()
+        rm()
         el.textContent = ''
         return
       }
       if (typeof host.appendChild === 'function') host.appendChild(el)
       el.textContent = css
     },
-    destroy() {
-      if (!el) return
-      if (el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el)
-      else if (typeof el.remove === 'function') el.remove()
-    },
+    destroy: rm,
   }
 }
 
@@ -112,28 +111,21 @@ function watchScheme(doc, onChange) {
 /** 根据主内容区右边界换算悬浮工作台右偏移，避开宿主右侧面板。 */
 function syncRightOffset(doc) {
   const html = doc && doc.documentElement
-  if (!html || !html.style || typeof html.style.setProperty !== 'function') return
+  if (!html) return
   const rect = (el) => (el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null)
-  const main = doc.querySelector ? doc.querySelector('[data-dsh-center-col]') : null
-  const frame = doc.querySelector ? doc.querySelector('[data-rightbar-collapsed]') : null
-  const mainRect = rect(main)
-  const frameRect = rect(frame)
-  if (!mainRect || !frameRect) return
-  const right = Math.max(0, Math.round(frameRect.right - mainRect.right))
-  html.style.setProperty('--dss-right-offset', right + 14 + 'px')
+  const mainRect = rect(qs(doc, '[data-dsh-center-col]'))
+  const frameRect = rect(qs(doc, '[data-rightbar-collapsed]'))
+  if (mainRect && frameRect) sp(html, '--dss-right-offset', Math.max(0, Math.round(frameRect.right - mainRect.right)) + 14 + 'px')
 }
 
 function clearRightOffset(doc) {
-  const html = doc && doc.documentElement
-  if (html && html.style && typeof html.style.removeProperty === 'function') {
-    html.style.removeProperty('--dss-right-offset')
-  }
+  rp(doc && doc.documentElement, '--dss-right-offset')
 }
 
 function watchRightOffset(doc, onChange) {
   if (!doc || !doc.documentElement) return () => {}
   let observer = null
-  const frame = doc.querySelector ? doc.querySelector('[data-rightbar-collapsed]') : null
+  const frame = qs(doc, '[data-rightbar-collapsed]')
   if (typeof MutationObserver !== 'undefined' && frame) {
     observer = new MutationObserver(onChange)
     observer.observe(frame, { attributes: true, attributeFilter: ['data-rightbar-collapsed', 'style', 'class'] })
@@ -141,7 +133,7 @@ function watchRightOffset(doc, onChange) {
   let ro = null
   if (typeof ResizeObserver !== 'undefined') {
     ro = new ResizeObserver(onChange)
-    const main = doc.querySelector ? doc.querySelector('[data-dsh-center-col]') : null
+    const main = qs(doc, '[data-dsh-center-col]')
     if (frame) ro.observe(frame)
     if (main) ro.observe(main)
   }
@@ -254,22 +246,20 @@ function createPointerGlowManager(doc) {
   let py = -9999
 
   const clearElement = (el) => {
-    if (!el || !el.style || typeof el.style.removeProperty !== 'function') return
-    el.style.removeProperty('--dss-mx')
-    el.style.removeProperty('--dss-my')
-    el.style.removeProperty('--dss-ma')
+    rp(el, '--dss-mx')
+    rp(el, '--dss-my')
+    rp(el, '--dss-ma')
   }
 
   const clearGlobal = () => {
     const html = doc && doc.documentElement
-    if (!html || !html.style || typeof html.style.removeProperty !== 'function') return
-    html.style.removeProperty('--dss-gx')
-    html.style.removeProperty('--dss-gy')
-    html.style.removeProperty('--dss-ga')
+    rp(html, '--dss-gx')
+    rp(html, '--dss-gy')
+    rp(html, '--dss-ga')
   }
 
   const clearAll = () => {
-    touched.forEach((el) => clearElement(el))
+    touched.forEach(clearElement)
     touched.clear()
     clearGlobal()
   }
@@ -284,11 +274,9 @@ function createPointerGlowManager(doc) {
     rafId = 0
     if (!enabled || !doc || typeof doc.querySelectorAll !== 'function') return
     const html = doc.documentElement
-    if (html && html.style && typeof html.style.setProperty === 'function') {
-      html.style.setProperty('--dss-gx', Math.round(px) + 'px')
-      html.style.setProperty('--dss-gy', Math.round(py) + 'px')
-      html.style.setProperty('--dss-ga', '1')
-    }
+    sp(html, '--dss-gx', Math.round(px) + 'px')
+    sp(html, '--dss-gy', Math.round(py) + 'px')
+    sp(html, '--dss-ga', '1')
     const radius = 165
     const targets = doc.querySelectorAll('[data-composer-card], .dss-dash, .dss-drawer')
     for (let i = 0; i < targets.length; i++) {
@@ -298,13 +286,12 @@ function createPointerGlowManager(doc) {
       if (r.width <= 0 || r.height <= 0) continue
       const dist = distToRect(px, py, r)
       if (dist <= radius) {
-        const alphaVal = Math.max(0.12, 1 - dist / radius)
-        el.style.setProperty('--dss-mx', Math.round(px - r.left) + 'px')
-        el.style.setProperty('--dss-my', Math.round(py - r.top) + 'px')
-        el.style.setProperty('--dss-ma', alphaVal.toFixed(3))
+        sp(el, '--dss-mx', Math.round(px - r.left) + 'px')
+        sp(el, '--dss-my', Math.round(py - r.top) + 'px')
+        sp(el, '--dss-ma', Math.max(0.12, 1 - dist / radius).toFixed(3))
         touched.add(el)
       } else if (touched.has(el)) {
-        el.style.setProperty('--dss-ma', '0')
+        sp(el, '--dss-ma', '0')
       }
     }
   }
@@ -322,11 +309,8 @@ function createPointerGlowManager(doc) {
   const onLeave = () => {
     px = -9999
     py = -9999
-    const html = doc && doc.documentElement
-    if (html && html.style && typeof html.style.setProperty === 'function') html.style.setProperty('--dss-ga', '0')
-    touched.forEach((el) => {
-      if (el && el.style && typeof el.style.setProperty === 'function') el.style.setProperty('--dss-ma', '0')
-    })
+    sp(doc && doc.documentElement, '--dss-ga', '0')
+    touched.forEach((el) => sp(el, '--dss-ma', '0'))
   }
 
   if (win && typeof win.addEventListener === 'function') {

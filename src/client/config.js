@@ -83,3 +83,11 @@ const VALID_MOTIONS = ['full', 'subtle', 'off']
 const VALID_WALLPAPERS = ['none', 'liquid-sapphire', 'matrix-mist', 'aurora', 'starfield', 'frost-caustic', 'custom']
 const isFn = (v) => typeof v === 'function'
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v)
+const M_X = Math.max
+const M_N = Math.min
+const M_R = Math.round
+const isArr = Array.isArray
+const oKeys = Object.keys
+const sp = (el, k, v) => el && el.style && isFn(el.style.setProperty) && el.style.setProperty(k, v)
+const rp = (el, k) => el && el.style && isFn(el.style.removeProperty) && el.style.removeProperty(k)
+const qs = (p, s) => (p && isFn(p.querySelector) ? p.querySelector(s) : null)

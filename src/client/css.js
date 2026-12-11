@@ -50,8 +50,42 @@ const CSS_TOK = {
   x: 'cursor:pointer;',
   y: 'drop-shadow(0 0 ',
   z: 'inset 0 1px 0 ',
+  A: 'align-items:center;',
+  B: 'display:grid;',
+  C: 'display:flex;',
+  D: 'text-align:center;',
+  E: 'flex-wrap:wrap;',
+  F: 'overflow:',
+  G: 'z-index:',
+  H: 'white-space:nowrap;',
+  I: 'letter-spacing:',
+  J: 'line-height:',
+  K: 'max-height:',
+  L: 'max-width:',
+  M: 'border-radius:999px;',
+  N: 'cubic-bezier(',
+  O: 'ease-in-out infinite',
+  P: 'will-change:transform;',
+  Q: '[data-active="true"]',
+  R: '[data-focused="true"]',
+  S: '[data-composer-card]',
+  T: '[data-sidebar-scrollport]',
+  U: '.dss-',
+  V: 'px;',
+  W: 'px ',
+  X: 'center',
+  Y: 'solid ',
+  Z: 'ease',
+  '!': 'color-mix(in srgb,',
+  '@': 'rgba(255,255,255,',
+  '#': 'justify-content:space-between;',
+  $: 'position:fixed;',
+  '%': 'pointer-events:auto;',
+  '^': 'grid-template-columns:',
+  '&': 'display:inline-flex;',
+  '*': 'overflow-y:auto;',
 }
-const finCss = (arr, sep) => arr.join(sep === undefined ? '\n' : sep).replace(/~([0-9a-z])/g, (_, k) => CSS_TOK[k])
+const finCss = (arr, sep) => arr.join(sep === undefined ? '\n' : sep).replace(/~([0-9a-zA-Z!@#$%^&*])/g, (_, k) => CSS_TOK[k])
 
 function motionTiming(motion, reducedMotion) {
   if (reducedMotion || motion === 'off') {
@@ -303,7 +337,7 @@ function buildUiCss(model) {
   push('  --u-at: ' + seed.accentText + ';')
   push('  --u-oa: ' + seed.onAccent + ';')
   push('  --u-sh: ' + shadow + ';')
-  push('  color: var(--u-t); font-family: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 13px; line-height: 1.5; box-sizing: border-box;')
+  push('  color: var(--u-t); font-family: ' + FONT_STACK + '; font-size: 13px; line-height: 1.5; box-sizing: border-box;')
   push('}')
   push('.dss-ui * { box-sizing: border-box; }')
 
@@ -339,7 +373,8 @@ function buildUiCss(model) {
   push('.dss-brand-title { font-weight: 600; font-size: 13.5px; }')
   push('.dss-brand-sub { font-size: 11px; color: var(--u-t3); }')
   push('.dss-icon-btn { ' + B + 'background: var(--u-h); color: var(--u-t2); width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; padding: 0; font-size: 14px; }')
-  push('.dss-icon-btn:hover { color: var(--u-t); border-color: var(--u-at); }')
+  push('.dss-icon-btn:hover, .dss-dash-mini:hover, .dss-stat-click:hover, .dss-prompt-chip:hover, .dss-ws-item:hover, .dss-btn:hover { border-color: var(--u-at); }')
+  push('.dss-icon-btn:hover, .dss-dash-mini:hover, .dss-ws-item:hover { color: var(--u-t); }')
 
   push('.dss-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 3px; border-radius: 10px; ' + C + 'margin-bottom: 10px; }')
   push('.dss-tab { cursor: pointer; border: none; border-radius: 7px; padding: 5px 2px; font-size: 11.5px; ' + TR + 'color: var(--u-t2); text-align: center; }')
@@ -358,35 +393,70 @@ function buildUiCss(model) {
   push('}')
   push('.dss-dash-top { ' + FX + 'justify-content: space-between; gap: 6px; margin-bottom: 8px; }')
   push('.dss-dash-right { ' + FX + 'gap: 8px; }')
-  push('.dss-tech-badge { display: inline-flex; align-items: center; gap: 5px; font: 600 9.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: 0.08em; color: var(--u-t3); padding: 4px 7px; border-radius: 999px; ' + C + ' }')
+  push('.dss-tech-badge { display: inline-flex; align-items: center; gap: 5px; font: 600 9.5px/1 ' + MONO_STACK + '; letter-spacing: 0.08em; color: var(--u-t3); padding: 4px 7px; border-radius: 999px; ' + C + ' }')
   push('.dss-live-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--u-at); box-shadow: 0 0 8px var(--u-at); }')
   push('.dss-dash-pills { display: flex; gap: 3px; padding: 2px; border-radius: 8px; background: var(--u-h); ' + B + ' }')
   push('.dss-dash-pill { cursor: pointer; border: none; ' + TR + 'color: var(--u-t2); padding: 3px 9px; border-radius: 6px; font-size: 11.5px; }')
   push('.dss-dash-pill[data-active="true"] { background: ' + alpha(seed.surface1, dark ? 92 : 95) + '; color: var(--u-t); font-weight: 600; box-shadow: inset 0 1px 0 var(--u-hi); }')
   push('.dss-dash-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 9px; }')
   push('.dss-stat { padding: 7px 10px; border-radius: 10px; ' + C + 'box-shadow: inset 0 1px 0 var(--u-hi); }')
+  push('.dss-stat-click { cursor: pointer; transition: border-color 180ms ease; }')
   push('.dss-stat-label { font-size: 10.5px; color: var(--u-t3); margin-bottom: 2px; }')
   push('.dss-stat-val { font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--u-t); }')
   push('.dss-stat-val-sm { font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--u-at); margin-top: 2px; ' + EL + ' }')
   push('.dss-stat-sub { font-size: 10px; color: var(--u-t3); margin-top: 1px; }')
 
-  push('.dss-heat-head { ' + FX + 'justify-content: space-between; font-size: 10.5px; color: var(--u-t3); margin-bottom: 5px; }')
-  push('.dss-heat-legend { ' + FX + 'gap: 3px; }')
-  push('.dss-heat-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-columns: 11px; grid-auto-flow: column; gap: 3px; justify-content: center; }')
-  push('.dss-heat-cell { width: 11px; height: 11px; border-radius: 2.5px; background: ' + alpha(seed.accentFill, dark ? 11 : 10) + '; border: 1px solid ' + alpha(seed.accentText, 8) + '; }')
+  push('.dss-heat-head { ' + FX + 'justify-content: space-between; font-size: 10.5px; color: var(--u-t3); margin-bottom: 4px; gap: 6px; }')
+  push('.dss-heat-info { color: var(--u-t2); font-variant-numeric: tabular-nums; ' + EL + ' }')
+  push('.dss-heat-legend { ' + FX + 'gap: 3px; flex: none; }')
+  push('.dss-heat-cal { display: grid; gap: 3px; justify-content: center; }')
+  push('.dss-heat-months { display: grid; grid-template-columns: repeat(18, 11px); gap: 3px; padding-left: 18px; font-size: 9.5px; color: var(--u-t3); line-height: 1.1; }')
+  push('.dss-heat-m { white-space: nowrap; }')
+  push('.dss-heat-body { display: flex; align-items: flex-start; gap: 5px; }')
+  push('.dss-heat-days { display: grid; grid-template-rows: repeat(7, 11px); gap: 3px; width: 13px; font-size: 9px; line-height: 11px; color: var(--u-t3); text-align: right; }')
+  push('.dss-heat-grid { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-columns: 11px; grid-auto-flow: column; gap: 3px; }')
+  push('.dss-heat-cell { width: 11px; height: 11px; border-radius: 2.5px; background: ' + alpha(seed.accentFill, dark ? 11 : 10) + '; border: 1px solid ' + alpha(seed.accentText, 8) + '; cursor: pointer; transition: transform 120ms ease, border-color 120ms ease; }')
+  push('.dss-heat-cell:hover { transform: scale(1.22); border-color: var(--u-at); z-index: 1; }')
   push('.dss-heat-cell[data-lv="1"] { background: ' + alpha(seed.accentFill, 38) + '; }')
   push('.dss-heat-cell[data-lv="2"] { background: ' + alpha(seed.accentFill, 62) + '; }')
   push('.dss-heat-cell[data-lv="3"] { background: ' + alpha(seed.accentText, 84) + '; }')
   push('.dss-heat-cell[data-lv="4"] { background: ' + seed.accentText + '; box-shadow: 0 0 7px ' + alpha(seed.accentText, 70) + '; }')
-  push('.dss-heat-swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }')
+  push('.dss-heat-cell[data-today="true"] { border-color: ' + (dark ? '#EFF9FF' : seed.accentFill) + '; box-shadow: 0 0 0 1px ' + alpha(dark ? '#EFF9FF' : seed.accentFill, 65) + '; }')
+  push('.dss-heat-cell[data-pin="true"] { border-color: #38BDF8; transform: scale(1.16); }')
+  push('.dss-heat-cell[data-future="true"] { opacity: 0.2; pointer-events: none; }')
+  push('.dss-heat-swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; cursor: default; }')
+
+  push('.dss-hub-pane { display: grid; gap: 7px; }')
+  push('.dss-hub-input-row { display: flex; gap: 6px; }')
+  push('.dss-hub-input { flex: 1; min-width: 0; padding: 6px 9px; border-radius: 8px; ' + C + 'color: var(--u-t); font-size: 12px; outline: none; }')
+  push('.dss-hub-input:focus { border-color: var(--u-at); }')
+  push('.dss-hub-add { flex: none; width: 32px; padding: 5px 0; }')
+  push('.dss-todo-list { display: grid; gap: 5px; max-height: 126px; overflow-y: auto; }')
+  push('.dss-todo-item { ' + FX + 'gap: 7px; padding: 5px 8px; border-radius: 8px; ' + C + 'font-size: 12px; }')
+  push('.dss-todo-item[data-done="true"] .dss-todo-txt { text-decoration: line-through; color: var(--u-t3); }')
+  push('.dss-todo-check { width: 16px; height: 16px; border-radius: 5px; ' + B + TR + 'color: var(--u-at); font-size: 11px; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }')
+  push('.dss-todo-txt { flex: 1; min-width: 0; ' + EL + ' }')
+  push('.dss-todo-del { border: none; ' + TR + 'color: var(--u-t3); cursor: pointer; font-size: 13px; padding: 0 3px; line-height: 1; }')
+  push('.dss-todo-del:hover { color: #f87171; }')
+  push('.dss-hub-foot { ' + FX + 'justify-content: space-between; font-size: 11px; color: var(--u-t3); }')
+  push('.dss-hub-link { border: none; ' + TR + 'color: var(--u-at); cursor: pointer; font-size: 11px; padding: 0; }')
+
+  push('.dss-pomo { display: grid; gap: 8px; text-align: center; padding: 4px 0; }')
+  push('.dss-pomo-modes { display: flex; justify-content: center; gap: 4px; }')
+  push('.dss-pomo-time { font: 700 32px/1.1 ' + MONO_STACK + '; letter-spacing: 0.04em; color: var(--u-t); text-shadow: 0 0 18px ' + alpha(seed.accentText, 38) + '; }')
+  push('.dss-pomo-bar { height: 5px; border-radius: 999px; background: var(--u-h); overflow: hidden; }')
+  push('.dss-pomo-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, ' + seed.accentFill + ', #38BDF8); transition: width 400ms ease; }')
+
+  push('.dss-prompt-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; max-height: 126px; overflow-y: auto; }')
+  push('.dss-prompt-chip { ' + FX + 'gap: 4px; padding: 5px 8px; border-radius: 9px; ' + C + ' }')
+  push('.dss-prompt-go { flex: 1; min-width: 0; border: none; ' + TR + 'color: var(--u-t); font-size: 11.5px; text-align: left; cursor: pointer; padding: 0; ' + EL + ' }')
 
   push('.dss-ws-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }')
-  push('.dss-ws-item { padding: 7px 10px; border-radius: 9px; ' + C + 'font-size: 12px; color: var(--u-t2); ' + EL + ' }')
-  push('.dss-key-list { display: grid; gap: 6px; }')
-  push('.dss-key-row { ' + FX + 'justify-content: space-between; padding: 6px 10px; border-radius: 9px; ' + C + 'font-size: 12px; color: var(--u-t2); }')
+  push('.dss-ws-item { padding: 6px 9px; border-radius: 9px; ' + C + 'font-size: 11.5px; color: var(--u-t2); text-align: left; cursor: pointer; ' + EL + ' }')
+  push('.dss-key-list { display: grid; gap: 5px; }')
+  push('.dss-key-row { ' + FX + 'justify-content: space-between; padding: 5px 9px; border-radius: 9px; ' + C + 'font-size: 11.5px; color: var(--u-t2); }')
   push('.dss-dash-mini-wrap { position: fixed; z-index: 900; pointer-events: auto; }')
   push('.dss-dash-mini { height: 28px; padding: 0 11px; border-radius: 999px; ' + B + 'background: ' + panelBg + '; color: var(--u-t2); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--u-sh);' + bf('blur(16px)') + ' }')
-  push('.dss-dash-mini:hover { color: var(--u-t); border-color: var(--u-at); }')
 
   // —— 高定蓝宝石光学雕花（多色标棱镜色散 + 轻透晶膜 + 四芒星芒呼吸 + 双轨流光）——
   push('.dss-ornament-layer { position: fixed; inset: 0; z-index: 880; ' + PN + '--o-hi: ' + (dark ? '#EFF9FF' : '#1D4ED8') + '; --o-c1: ' + (dark ? '#38BDF8' : '#0284C7') + '; --o-c2: var(--u-at); --o-c3: ' + (dark ? '#A5B4FC' : '#6366F1') + '; }')
@@ -460,7 +530,6 @@ function buildUiCss(model) {
 
   push('.dss-btn-row { display: flex; flex-wrap: wrap; gap: 7px; }')
   push('.dss-btn { cursor: pointer; flex: 1 1 auto; padding: 6px 10px; border-radius: 9px; font-size: 12px; font-weight: 500; ' + B + 'background: var(--u-h); color: var(--u-t); text-align: center; }')
-  push('.dss-btn:hover { border-color: var(--u-at); }')
   push('.dss-btn-primary { background: var(--u-a); border-color: var(--u-a); color: var(--u-oa); }')
   push('.dss-btn-danger { color: #f87171; border-color: rgba(248, 113, 113, 0.35); background: rgba(248, 113, 113, 0.08); }')
   push('.dss-notice { font-size: 11.5px; color: var(--u-t3); padding: 6px 9px; border-radius: 8px; background: var(--u-h); }')

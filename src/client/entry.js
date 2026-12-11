@@ -63,7 +63,7 @@ function readComputedTranslateY(doc, el) {
  */
 function findComposerBlock(doc, composer, compRect) {
   if (!composer || !compRect) return null
-  const center = doc.querySelector ? doc.querySelector('[data-dsh-center-col]') : null
+  const center = qs(doc, '[data-dsh-center-col]')
   let node = composer.parentElement
   let candidate = composer
   for (let depth = 0; depth < 3 && node && node !== center && node !== doc.body; depth++) {
@@ -80,14 +80,12 @@ function createHomeLayoutAnchor(doc) {
   let shiftedEl = null
 
   const resetShift = () => {
-    if (shiftedEl && typeof shiftedEl.removeAttribute === 'function') {
-      shiftedEl.removeAttribute(HOME_SHIFT_ATTR)
-    }
+    if (shiftedEl && typeof shiftedEl.removeAttribute === 'function') shiftedEl.removeAttribute(HOME_SHIFT_ATTR)
     shiftedEl = null
     const html = doc && doc.documentElement
     if (html) {
       if (typeof html.removeAttribute === 'function') html.removeAttribute(HOME_ACTIVE_ATTR)
-      if (html.style && typeof html.style.removeProperty === 'function') html.style.removeProperty('--dss-home-shift')
+      rp(html, '--dss-home-shift')
     }
   }
 
@@ -102,11 +100,7 @@ function createHomeLayoutAnchor(doc) {
         companionsLeft: 0,
         companionsTop: 0,
       }
-      if (!doc || typeof doc.querySelector !== 'function') {
-        resetShift()
-        return empty
-      }
-      const composer = doc.querySelector('[data-composer-card]')
+      const composer = qs(doc, '[data-composer-card]')
       if (!composer || typeof composer.getBoundingClientRect !== 'function') {
         resetShift()
         return empty
@@ -136,9 +130,7 @@ function createHomeLayoutAnchor(doc) {
         if (block && desiredShift > 16) {
           if (typeof block.setAttribute === 'function') block.setAttribute(HOME_SHIFT_ATTR, '1')
           if (typeof html.setAttribute === 'function') html.setAttribute(HOME_ACTIVE_ATTR, '1')
-          if (html.style && typeof html.style.setProperty === 'function') {
-            html.style.setProperty('--dss-home-shift', desiredShift + 'px')
-          }
+          sp(html, '--dss-home-shift', desiredShift + 'px')
           shiftedEl = block
         } else {
           resetShift()
@@ -149,7 +141,7 @@ function createHomeLayoutAnchor(doc) {
 
       // 始终按输入框当下真实的 DOM 像素位置定位卡片、光学双翼与小鲸鱼——物理上绝不遮挡输入框、绝不分家
       const actualRect = composer.getBoundingClientRect()
-      const centerEl = doc.querySelector('[data-dsh-center-col]')
+      const centerEl = qs(doc, '[data-dsh-center-col]')
       const cr = centerEl && typeof centerEl.getBoundingClientRect === 'function' ? centerEl.getBoundingClientRect() : null
       const centerRect = cr ? { x: Math.round(cr.left), y: Math.round(cr.top), w: Math.round(cr.width), h: Math.round(cr.height) } : null
       const wingSpaceLeft = cr ? Math.round(actualRect.left - cr.left) : Math.round(actualRect.left)

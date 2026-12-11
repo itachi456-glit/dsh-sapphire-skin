@@ -10,9 +10,14 @@
 
 function createUi(deps) {
   const h = deps.createElement
-  const d = (c, ...k) => h('div', c ? { className: c } : null, ...k)
-  const b = (c, onClick, ...k) => h('button', { type: 'button', className: c, onClick }, ...k)
-  const gt = (label) => d('dss-group-title', label)
+  const cn = (c) => (c ? c.replace(/(^| )/g, '$1dss-') : c)
+  const d = (c, ...k) => h('div', c ? { className: cn(c) } : null, ...k)
+  const b = (c, onClick, ...k) => h('button', { type: 'button', className: cn(c), onClick }, ...k)
+  const gt = (label) => d('group-title', label)
+  const sn = (t) => h('span', null, t)
+  const opts = (t, ...a) => a.map((x) => ({ id: x[0], label: t(x[1]) }))
+  const sw = (prefs, setPrefs, t, lk, k, ex) => h(SwitchRow, { label: t(lk), checked: prefs[k], onChange: (v) => setPrefs(Object.assign({ [k]: v }, ex)) })
+  const sl = (prefs, setPrefs, t, lk, k, disp, min, max, step) => h(SliderRow, { label: t(lk), display: disp, min, max, step, value: prefs[k], onChange: (v) => setPrefs({ [k]: v }) })
   const useState = deps.useState
   const useEffect = deps.useEffect
   const useRef = deps.useRef
@@ -96,7 +101,7 @@ function createUi(deps) {
 
   function SwitchRow(props) {
     return d(
-      'dss-row',
+      'row',
       h('span', { className: 'dss-row-label' }, props.label),
       h(
         'button',
@@ -115,8 +120,8 @@ function createUi(deps) {
 
   function SliderRow(props) {
     return d(
-      'dss-slider-row',
-      d('dss-slider-head', h('span', null, props.label), h('span', null, props.display)),
+      'slider-row',
+      d('slider-head', sn(props.label), sn(props.display)),
       h('input', {
         type: 'range',
         className: 'dss-range',
@@ -131,7 +136,7 @@ function createUi(deps) {
 
   function SegmentGroup(props) {
     return d(
-      'dss-seg',
+      'seg',
       props.options.map((opt) =>
         h(
           'button',
@@ -151,7 +156,7 @@ function createUi(deps) {
   function ThemeGrid(props) {
     const lang = props.lang
     return d(
-      'dss-theme-grid',
+      'theme-grid',
       THEMES.map((theme) =>
         h(
           'button',
@@ -175,7 +180,7 @@ function createUi(deps) {
   function AccentRow(props) {
     const lang = props.lang
     return d(
-      'dss-accent-row',
+      'accent-row',
       ACCENTS.map((acc) =>
         h(
           'button',
@@ -187,7 +192,7 @@ function createUi(deps) {
             onClick: () => props.setPrefs({ accent: acc.id }),
           },
           h('span', { className: 'dss-dot', style: { background: acc.swatch } }),
-          h('span', null, acc.label[lang] || acc.label.zh)
+          sn(acc.label[lang] || acc.label.zh)
         )
       )
     )
@@ -201,15 +206,7 @@ function createUi(deps) {
     const fileInputRef = useRef(null)
     const [mediaMsg, setMediaMsg] = useState('')
 
-    const wpOptions = [
-      { id: 'none', label: t('wpNone') },
-      { id: 'liquid-sapphire', label: t('wpLiquid') },
-      { id: 'matrix-mist', label: t('wpMatrix') },
-      { id: 'aurora', label: t('wpAurora') },
-      { id: 'starfield', label: t('wpStarfield') },
-      { id: 'frost-caustic', label: t('wpFrost') },
-      { id: 'custom', label: t('wpCustom') },
-    ]
+    const wpOptions = opts(t, ['none', 'wpNone'], ['liquid-sapphire', 'wpLiquid'], ['matrix-mist', 'wpMatrix'], ['aurora', 'wpAurora'], ['starfield', 'wpStarfield'], ['frost-caustic', 'wpFrost'], ['custom', 'wpCustom'])
 
     const onFileChange = (event) => {
       const file = event && event.target && event.target.files && event.target.files[0]
@@ -230,88 +227,197 @@ function createUi(deps) {
     }
 
     return d(
-      'dss-group',
+      'group',
       gt(t('sectionWallpaper')),
       h(SegmentGroup, { options: wpOptions, value: prefs.wallpaper, onChange: (id) => setPrefs({ wallpaper: id }) }),
       prefs.wallpaper === 'custom'
         ? d(
-            'dss-btn-row',
+            'btn-row',
             h('input', { ref: fileInputRef, type: 'file', accept: 'image/*,video/mp4,video/webm', className: 'dss-file-input', onChange: onFileChange }),
-            b('dss-btn dss-btn-primary', () => fileInputRef.current && fileInputRef.current.click(), t('uploadMedia')),
-            mediaInfo.hasMedia ? b('dss-btn', onClearMedia, t('clearMedia')) : null
+            b('btn btn-primary', () => fileInputRef.current && fileInputRef.current.click(), t('uploadMedia')),
+            mediaInfo.hasMedia ? b('btn', onClearMedia, t('clearMedia')) : null
           )
         : null,
       prefs.wallpaper === 'custom'
-        ? d('dss-notice', mediaMsg || (mediaInfo.hasMedia ? t('mediaLoaded') + ' · ' + mediaInfo.name : t('mediaEmpty') + ' — ' + t('mediaHint')))
+        ? d('notice', mediaMsg || (mediaInfo.hasMedia ? t('mediaLoaded') + ' · ' + mediaInfo.name : t('mediaEmpty') + ' — ' + t('mediaHint')))
         : null,
       prefs.wallpaper !== 'none'
         ? d(
-            'dss-slider-row',
-            h(SliderRow, { label: t('labelScrim'), display: Math.round(prefs.wallpaperScrim * 100) + '%', min: 0.15, max: 0.95, step: 0.01, value: prefs.wallpaperScrim, onChange: (v) => setPrefs({ wallpaperScrim: v }) }),
-            prefs.wallpaper === 'custom'
-              ? h(SliderRow, { label: t('labelBlur'), display: Math.round(prefs.wallpaperBlur) + 'px', min: 0, max: 36, step: 1, value: prefs.wallpaperBlur, onChange: (v) => setPrefs({ wallpaperBlur: v }) })
-              : null,
-            prefs.wallpaper === 'custom'
-              ? h(SliderRow, { label: t('labelBrightness'), display: Math.round(prefs.wallpaperBrightness * 100) + '%', min: 0.35, max: 1.25, step: 0.01, value: prefs.wallpaperBrightness, onChange: (v) => setPrefs({ wallpaperBrightness: v }) })
-              : null
+            'slider-row',
+            sl(prefs, setPrefs, t, 'labelScrim', 'wallpaperScrim', Math.round(prefs.wallpaperScrim * 100) + '%', 0.15, 0.95, 0.01),
+            prefs.wallpaper === 'custom' ? sl(prefs, setPrefs, t, 'labelBlur', 'wallpaperBlur', Math.round(prefs.wallpaperBlur) + 'px', 0, 36, 1) : null,
+            prefs.wallpaper === 'custom' ? sl(prefs, setPrefs, t, 'labelBrightness', 'wallpaperBrightness', Math.round(prefs.wallpaperBrightness * 100) + '%', 0.35, 1.25, 0.01) : null
           )
         : null
     )
   }
 
-  /** 空会话首页：蓝宝石数据概览卡 + 18 周活跃热力图。 */
+  /** 空会话首页：蓝宝石效率指挥台（日历热力图 + 待办 + 专注钟 + 快捷词 + 更多）。 */
   function HomeDashboard(props) {
-    const prefs = props.prefs
-    const setPrefs = props.setPrefs
-    const geo = props.geo
-    const lang = props.lang
-    const t = props.t
+    const { prefs, setPrefs, geo, lang, t } = props
+    const en = lang === 'en'
     const [tab, setTab] = useState('overview')
+    const [hoverCell, setHoverCell] = useState(null)
+    const [pinCell, setPinCell] = useState(null)
+    const pad2 = (n) => (n < 10 ? '0' : '') + n
+    const nowHM = () => {
+      const n = new Date()
+      return pad2(n.getHours()) + ':' + pad2(n.getMinutes())
+    }
+    const [clock, setClock] = useState(nowHM)
+
+    const ls = (k, v) => {
+      try {
+        const s0 = typeof window !== 'undefined' && window.localStorage
+        if (!s0) return v
+        if (arguments.length === 1) return JSON.parse(s0.getItem(k) || 'null')
+        s0.setItem(k, JSON.stringify(v))
+      } catch (err) {
+        /* ignore */
+      }
+      return null
+    }
+    const K_TODO = 'dsh-sapphire-skin:todos:v1'
+    const K_PROMPT = 'dsh-sapphire-skin:prompts:v1'
+    const defP = en
+      ? [
+          ['Code Review', 'Review changes for bugs, edge cases, and concise fixes.'],
+          ['Explain Error', 'Explain root cause step by step and give a minimal fix.'],
+          ['Refactor Plan', 'Propose a clean refactoring plan before editing files.'],
+          ['Unit Tests', 'Write focused unit tests covering main paths and edge cases.'],
+        ]
+      : [
+          ['深度代码审查', '审查这段代码的潜在 Bug、边界问题与性能隐患，给出精简建议。'],
+          ['定位报错原因', '分析报错根因并给出最小可行修复方案。'],
+          ['重构设计方案', '先分析模块结构并给出重构方案，确认后再动手修改。'],
+          ['补充单元测试', '为当前功能补充覆盖主流程与边界的单元测试。'],
+        ]
+    const [todos, setTodos] = useState(() => (Array.isArray(ls(K_TODO)) ? ls(K_TODO) : []))
+    const [todoInput, setTodoInput] = useState('')
+    const [prompts, setPrompts] = useState(() => {
+      const v = ls(K_PROMPT)
+      return Array.isArray(v) && v.length ? v : defP.map((x, i) => ({ id: 'p' + i, title: x[0], text: x[1] }))
+    })
+    const [promptInput, setPromptInput] = useState('')
+    const [hubMsg, setHubMsg] = useState('')
+    const [pomoMode, setPomoMode] = useState(25)
+    const [pomoLeft, setPomoLeft] = useState(1500)
+    const [pomoRun, setPomoRun] = useState(false)
+
+    useEffect(() => {
+      const tm = setInterval(() => setClock(nowHM()), 15000)
+      return () => clearInterval(tm)
+    }, [])
+
+    useEffect(() => {
+      if (!pomoRun) return undefined
+      const tm = setInterval(() => {
+        setPomoLeft((prev) => (prev <= 1 ? (setPomoRun(false), 0) : prev - 1))
+      }, 1000)
+      return () => clearInterval(tm)
+    }, [pomoRun])
+
+    const flashMsg = (m) => {
+      setHubMsg(m)
+      setTimeout(() => setHubMsg(''), 1800)
+    }
+    const fmtSec = (sec) => pad2(Math.floor(sec / 60)) + ':' + pad2(sec % 60)
 
     if (!prefs.enabled || !prefs.dashboard || !geo || !geo.isEmptyHome) return null
 
     const stats = getStats()
     const theme = findTheme(prefs.theme) || THEMES[0]
     const themeLabel = theme.label[lang] || theme.label.zh
-    const wrapStyle = {
-      left: geo.centerX + 'px',
-      bottom: geo.dashBottom + 'px',
-    }
 
     if (prefs.dashboardCollapsed) {
       const cr = geo.centerRect
-      const miniStyle = {
-        left: (cr ? cr.x + 16 : 16) + 'px',
-        top: Math.max(51, cr ? cr.y + 11 : 51) + 'px',
-      }
       return h(
         'div',
-        { className: 'dss-ui dss-dash-mini-wrap', style: miniStyle },
-        b('dss-dash-mini', () => setPrefs({ dashboardCollapsed: false }), h(GemIcon, { size: 14 }), h('span', null, t('dashExpand')))
+        { className: 'dss-ui dss-dash-mini-wrap', style: { left: (cr ? cr.x + 16 : 16) + 'px', top: Math.max(51, cr ? cr.y + 11 : 51) + 'px' } },
+        b('dash-mini', () => setPrefs({ dashboardCollapsed: false }), h(GemIcon, { size: 14 }), pomoRun ? h('span', { className: 'dss-live-dot' }) : null, sn(pomoRun ? fmtSec(pomoLeft) : t('dashExpand')))
       )
     }
 
+    const cycleTheme = () => {
+      const next = THEMES[(THEMES.findIndex((x) => x.id === theme.id) + 1) % THEMES.length]
+      setPrefs({ theme: next.id, colorMode: next.tone, enabled: true })
+    }
+    const saveTodos = (next) => {
+      setTodos(next)
+      ls(K_TODO, next)
+    }
+    const addTodo = () => {
+      const txt = todoInput.trim()
+      if (!txt) return
+      saveTodos([{ id: Date.now(), text: txt.slice(0, 80), done: false }].concat(todos).slice(0, 40))
+      setTodoInput('')
+    }
+    const cp = (txt) => {
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') navigator.clipboard.writeText(txt).catch(() => {})
+    }
+    const fillComposer = (text) => {
+      let ok = false
+      try {
+        const card = qs(typeof document !== 'undefined' ? document : null, '[data-composer-card]')
+        const ta = qs(card, 'textarea')
+        if (ta) {
+          const desc = typeof HTMLTextAreaElement !== 'undefined' && Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')
+          if (desc && typeof desc.set === 'function') desc.set.call(ta, text)
+          else ta.value = text
+          if (typeof Event === 'function') ta.dispatchEvent(new Event('input', { bubbles: true }))
+          if (typeof ta.focus === 'function') ta.focus()
+          ok = true
+        } else {
+          const ce = qs(card, '[contenteditable="true"]')
+          if (ce) {
+            ce.textContent = text
+            if (typeof Event === 'function') ce.dispatchEvent(new Event('input', { bubbles: true }))
+            if (typeof ce.focus === 'function') ce.focus()
+            ok = true
+          }
+        }
+      } catch (err) {
+        /* ignore */
+      }
+      if (!ok) cp(text)
+      flashMsg(ok ? (en ? 'Inserted ✓' : '已填入对话框 ✓') : en ? 'Copied ✓' : '已复制 ✓')
+    }
+    const addPrompt = () => {
+      const txt = promptInput.trim()
+      if (!txt) return
+      const next = prompts.concat([{ id: 'p' + Date.now(), title: txt.slice(0, 14), text: txt.slice(0, 240) }]).slice(0, 12)
+      setPrompts(next)
+      ls(K_PROMPT, next)
+      setPromptInput('')
+    }
+
+    const dowTxt = (i) => (en ? 'MonTueWedThuFriSatSun'.slice(i * 3, i * 3 + 3) : '周' + '一二三四五六日'[i])
+    const monTxt = (m) => (en ? 'JanFebMarAprMayJunJulAugSepOctNovDec'.slice((m - 1) * 3, m * 3) : m + '月')
+    const activeCell = hoverCell || pinCell
+    const heatInfo = activeCell
+      ? activeCell.date + ' ' + dowTxt(activeCell.dow || 0) + ' · ' + activeCell.count + (en ? ' acts' : ' 次活跃') + (activeCell.isToday ? (en ? ' (Today)' : ' (今天)') : '')
+      : (en ? '18-Wk Activity · ' : '近 18 周活跃 · ') + (stats.totalHits || 1) + (en ? ' total' : ' 次')
+    const tabItems = [
+      ['overview', t('dashTabOverview')],
+      ['todo', en ? 'Todo' : '待办'],
+      ['focus', en ? 'Focus' : '专注'],
+      ['prompts', en ? 'Prompts' : '快捷词'],
+      ['more', en ? 'More' : '更多'],
+    ]
+    const pomoPct = clamp(Math.round(((pomoMode * 60 - pomoLeft) / (pomoMode * 60)) * 100), 0, 100)
+
     return h(
       'div',
-      { className: 'dss-ui dss-dash-wrap', style: wrapStyle },
+      { className: 'dss-ui dss-dash-wrap', style: { left: geo.centerX + 'px', bottom: geo.dashBottom + 'px' } },
       h(
         'div',
         { className: 'dss-dash', style: geo.dashMaxHeight ? { maxHeight: geo.dashMaxHeight + 'px' } : null },
         d(
-          'dss-dash-top',
+          'dash-top',
+          d('dash-pills', tabItems.map((it) => h('button', { key: it[0], type: 'button', className: 'dss-dash-pill', 'data-active': String(tab === it[0]), onClick: () => setTab(it[0]) }, it[1]))),
           d(
-            'dss-dash-pills',
-            [
-              { id: 'overview', label: t('dashTabOverview') },
-              { id: 'workspaces', label: t('dashTabWorkspaces') },
-              { id: 'shortcuts', label: t('dashTabShortcuts') },
-            ].map((item) =>
-              h('button', { key: item.id, type: 'button', className: 'dss-dash-pill', 'data-active': String(tab === item.id), onClick: () => setTab(item.id) }, item.label)
-            )
-          ),
-          d(
-            'dss-dash-right',
-            h('span', { className: 'dss-tech-badge' }, h('span', { className: 'dss-live-dot' }), 'SAPPHIRE · OPTICS'),
+            'dash-right',
+            h('span', { className: 'dss-tech-badge' }, h('span', { className: 'dss-live-dot' }), clock + ' · ' + (stats.streak || 1) + (en ? 'd' : '天')),
             h('button', { type: 'button', className: 'dss-icon-btn', title: t('dashCollapse'), 'aria-label': t('dashCollapse'), onClick: () => setPrefs({ dashboardCollapsed: true }) }, '−')
           )
         ),
@@ -319,61 +425,121 @@ function createUi(deps) {
           ? d(
               null,
               d(
-                'dss-dash-grid',
+                'dash-grid',
                 [
                   [t('dashSessions'), stats.sessions, t('dashSubLocal')],
                   [t('dashWorkspaces'), stats.workspaces, t('dashSubLocal')],
-                  [t('dashActiveDays'), stats.activeDays, t('dashSubReady')],
-                  [t('dashRecent7d'), stats.recent7d],
+                  [en ? 'Streak' : '连续活跃', (stats.streak || 1) + (en ? 'd' : '天'), en ? 'Local log' : '本机连续记录'],
+                  [en ? 'Today' : '今日活跃', stats.todayCount || 1],
                   [t('dashRecent30d'), stats.recent30d],
-                  [t('dashCurrentTheme'), themeLabel, 'v' + VERSION, 1],
+                  [t('dashCurrentTheme'), themeLabel, en ? 'Click to switch' : '点击快速切换', 1],
                 ].map((it, i) =>
-                  h(
-                    'div',
-                    { key: i, className: 'dss-stat' },
-                    d('dss-stat-label', it[0]),
-                    d(it[3] ? 'dss-stat-val-sm' : 'dss-stat-val', String(it[1])),
-                    it[2] ? d('dss-stat-sub', it[2]) : null
+                  h('div', { key: i, className: 'dss-stat' + (it[3] ? ' dss-stat-click' : ''), onClick: it[3] ? cycleTheme : null }, d('stat-label', it[0]), d(it[3] ? 'dss-stat-val-sm' : 'dss-stat-val', String(it[1])), it[2] ? d('stat-sub', it[2]) : null)
+                )
+              ),
+              d(
+                'heat-head',
+                h('span', { className: 'dss-heat-info' }, heatInfo),
+                h('span', { className: 'dss-heat-legend' }, sn(t('dashHeatmapLow')), [0, 1, 2, 3, 4].map((lv) => h('span', { key: lv, className: 'dss-heat-cell dss-heat-swatch', 'data-lv': String(lv) })), sn(t('dashHeatmapHigh')))
+              ),
+              d(
+                'heat-cal',
+                d('heat-months', (stats.months || []).map((m) => h('span', { key: m.col, className: 'dss-heat-m', style: { gridColumn: m.col + 1 + ' / span 2' } }, monTxt(m.month)))),
+                d(
+                  'heat-body',
+                  d('heat-days', (en ? ['M', '', 'W', '', 'F', '', ''] : ['一', '', '三', '', '五', '', '']).map((lb, idx) => h('span', { key: idx }, lb))),
+                  d(
+                    'heat-grid',
+                    stats.heatmap.map((cell) =>
+                      h('div', {
+                        key: cell.date,
+                        className: 'dss-heat-cell',
+                        'data-lv': String(cell.level),
+                        'data-today': cell.isToday ? 'true' : null,
+                        'data-future': cell.future ? 'true' : null,
+                        'data-pin': pinCell && pinCell.date === cell.date ? 'true' : null,
+                        title: cell.future ? '' : cell.date + ' ' + dowTxt(cell.dow || 0) + ' · ' + cell.count,
+                        onMouseEnter: cell.future ? null : () => setHoverCell(cell),
+                        onMouseLeave: cell.future ? null : () => setHoverCell(null),
+                        onClick: cell.future ? null : () => setPinCell((p) => (p && p.date === cell.date ? null : cell)),
+                      })
+                    )
                   )
-                )
-              ),
-              d(
-                'dss-heat-head',
-                h('span', null, t('dashHeatmapTitle')),
-                h(
-                  'span',
-                  { className: 'dss-heat-legend' },
-                  h('span', null, t('dashHeatmapLow')),
-                  [0, 1, 2, 3, 4].map((lv) => h('span', { key: lv, className: 'dss-heat-cell dss-heat-swatch', 'data-lv': String(lv) })),
-                  h('span', null, t('dashHeatmapHigh'))
-                )
-              ),
-              d(
-                'dss-heat-grid',
-                stats.heatmap.map((cell) =>
-                  h('div', {
-                    key: cell.date,
-                    className: 'dss-heat-cell',
-                    'data-lv': String(cell.level),
-                    title: cell.date + ' · ' + cell.count,
-                  })
                 )
               )
             )
           : null,
-        tab === 'workspaces'
-          ? stats.workspaceNames.length > 0
-            ? d('dss-ws-list', stats.workspaceNames.map((name) => h('div', { key: name, className: 'dss-ws-item', title: name }, name)))
-            : d('dss-notice', t('dashNoWorkspaces'))
-          : null,
-        tab === 'shortcuts'
+        tab === 'todo'
           ? d(
-              'dss-key-list',
-              [
-                [t('dashShortcutStudio'), 'Alt + Shift + S'],
-                [t('dashShortcutNew'), 'Ctrl + N'],
-                [t('dashShortcutRestore'), t('tabSystem')],
-              ].map((r, i) => h('div', { key: i, className: 'dss-key-row' }, h('span', null, r[0]), h('kbd', null, r[1])))
+              'hub-pane',
+              d(
+                'hub-input-row',
+                h('input', { type: 'text', className: 'dss-hub-input', placeholder: en ? 'Add a task + Enter...' : '记一条待办，回车添加...', value: todoInput, onChange: (e) => setTodoInput(e.target.value), onKeyDown: (e) => e.key === 'Enter' && addTodo() }),
+                b('btn btn-primary hub-add', addTodo, '+')
+              ),
+              !todos.length
+                ? d('notice', en ? 'No tasks yet · stored locally.' : '暂无待办 · 仅存于本机浏览器')
+                : d(
+                    'todo-list',
+                    todos.map((it) =>
+                      h(
+                        'div',
+                        { key: it.id, className: 'dss-todo-item', 'data-done': String(Boolean(it.done)) },
+                        b('todo-check', () => saveTodos(todos.map((x) => (x.id === it.id ? Object.assign({}, x, { done: !x.done }) : x))), it.done ? '✓' : ''),
+                        h('span', { className: 'dss-todo-txt' }, it.text),
+                        b('todo-del', () => saveTodos(todos.filter((x) => x.id !== it.id)), '×')
+                      )
+                    )
+                  ),
+              todos.some((x) => x.done)
+                ? d('hub-foot', sn(todos.filter((x) => !x.done).length + (en ? ' left' : ' 项待完成')), b('hub-link', () => saveTodos(todos.filter((x) => !x.done)), en ? 'Clear done' : '清空已完成'))
+                : null
+            )
+          : null,
+        tab === 'focus'
+          ? d(
+              'pomo',
+              d(
+                'pomo-modes',
+                [[25, en ? '25m Focus' : '25m 专注'], [5, en ? '5m Break' : '5m 短休'], [15, en ? '15m Long' : '15m 长休']].map((m) =>
+                  h('button', { key: m[0], type: 'button', className: 'dss-dash-pill', 'data-active': String(pomoMode === m[0]), onClick: () => (setPomoRun(false), setPomoMode(m[0]), setPomoLeft(m[0] * 60)) }, m[1])
+                )
+              ),
+              d('pomo-time', fmtSec(pomoLeft)),
+              d('pomo-bar', h('div', { className: 'dss-pomo-fill', style: { width: pomoPct + '%' } })),
+              d('btn-row', b('btn btn-primary', () => (pomoLeft === 0 && setPomoLeft(pomoMode * 60), setPomoRun(!pomoRun)), pomoRun ? (en ? 'Pause' : '暂停专注') : en ? 'Start Focus' : '开始专注'), b('btn', () => (setPomoRun(false), setPomoLeft(pomoMode * 60)), en ? 'Reset' : '重置'))
+            )
+          : null,
+        tab === 'prompts'
+          ? d(
+              'hub-pane',
+              d(
+                'hub-input-row',
+                h('input', { type: 'text', className: 'dss-hub-input', placeholder: en ? 'Add prompt + Enter...' : '添加常用快捷词，回车保存...', value: promptInput, onChange: (e) => setPromptInput(e.target.value), onKeyDown: (e) => e.key === 'Enter' && addPrompt() }),
+                b('btn btn-primary hub-add', addPrompt, '+')
+              ),
+              d(
+                'prompt-grid',
+                prompts.map((pr) =>
+                  h(
+                    'div',
+                    { key: pr.id, className: 'dss-prompt-chip' },
+                    h('button', { type: 'button', className: 'dss-prompt-go', title: pr.text, onClick: () => fillComposer(pr.text) }, '✦ ' + pr.title),
+                    prompts.length > 1 ? b('todo-del', () => { const nx = prompts.filter((x) => x.id !== pr.id); setPrompts(nx); ls(K_PROMPT, nx) }, '×') : null
+                  )
+                )
+              ),
+              hubMsg ? d('notice', hubMsg) : null
+            )
+          : null,
+        tab === 'more'
+          ? d(
+              'hub-pane',
+              stats.workspaceNames.length > 0
+                ? d('ws-list', stats.workspaceNames.map((name) => h('button', { key: name, type: 'button', className: 'dss-ws-item', title: name, onClick: () => (cp(name), flashMsg((en ? 'Copied: ' : '已复制：') + name)) }, name)))
+                : d('notice', t('dashNoWorkspaces')),
+              d('key-list', [[t('dashShortcutStudio'), 'Alt + Shift + S'], [t('dashShortcutNew'), 'Ctrl + N'], [t('dashShortcutRestore'), t('tabSystem')]].map((r, i) => h('div', { key: i, className: 'dss-key-row' }, sn(r[0]), h('kbd', null, r[1])))),
+              hubMsg ? d('notice', hubMsg) : null
             )
           : null
       )
@@ -539,77 +705,20 @@ function createUi(deps) {
         dot('6', '6', '1.2', '0.55', 'currentColor')
       )
 
+    const box = (cls, x, y, kid, side) =>
+      h('div', Object.assign({ className: 'dss-' + cls, style: { left: x + 'px', top: y + 'px' } }, side ? { 'data-side': side, 'data-focused': focused } : cls === 'crown' ? { 'data-focused': focused } : null), kid)
+
     return h(
       'div',
       { className: 'dss-ui dss-ornament-layer' },
-      showRails
-        ? h(
-            'div',
-            {
-              className: 'dss-facet-rail',
-              'data-side': 'left',
-              'data-focused': focused,
-              style: { left: cr.x + 8 + 'px', top: railY + 'px' },
-            },
-            renderRailSvg(false)
-          )
-        : null,
-      showRails
-        ? h(
-            'div',
-            {
-              className: 'dss-facet-rail',
-              'data-side': 'right',
-              'data-focused': focused,
-              style: { left: cr.x + cr.w - 104 + 'px', top: railY + 'px' },
-            },
-            renderRailSvg(true)
-          )
-        : null,
-      showCrown
-        ? h(
-            'div',
-            {
-              className: 'dss-crown',
-              'data-focused': focused,
-              style: { left: geo.composerLeft + 10 + 'px', top: geo.composerTop - 24 + 'px' },
-            },
-            renderCrownSvg()
-          )
-        : null,
-      showWings
-        ? h(
-            'div',
-            {
-              className: 'dss-wing',
-              'data-side': 'left',
-              'data-focused': focused,
-              style: { left: Math.max(cr ? cr.x + 2 : 2, geo.composerLeft - 118) + 'px', top: wingY + 'px' },
-            },
-            renderWingSvg(false)
-          )
-        : null,
-      showWings
-        ? h(
-            'div',
-            {
-              className: 'dss-wing',
-              'data-side': 'right',
-              'data-focused': focused,
-              style: { left: geo.composerRight - 2 + 'px', top: wingY + 'px' },
-            },
-            renderWingSvg(true)
-          )
-        : null,
-      showCorners && geo.isEmptyHome && !(prefs.dashboard && prefs.dashboardCollapsed)
-        ? h('div', { className: 'dss-frame-corner', style: { left: cr.x + 18 + 'px', top: cr.y + 18 + 'px' } }, renderCornerSvg(0))
-        : null,
-      showCorners
-        ? h('div', { className: 'dss-frame-corner', style: { left: cr.x + 18 + 'px', top: cr.y + cr.h - 40 + 'px' } }, renderCornerSvg(-90))
-        : null,
-      showCorners
-        ? h('div', { className: 'dss-frame-corner', style: { left: cr.x + cr.w - 40 + 'px', top: cr.y + 52 + 'px' } }, renderCornerSvg(90))
-        : null
+      showRails ? box('facet-rail', cr.x + 8, railY, renderRailSvg(false), 'left') : null,
+      showRails ? box('facet-rail', cr.x + cr.w - 104, railY, renderRailSvg(true), 'right') : null,
+      showCrown ? box('crown', geo.composerLeft + 10, geo.composerTop - 24, renderCrownSvg()) : null,
+      showWings ? box('wing', Math.max(cr ? cr.x + 2 : 2, geo.composerLeft - 118), wingY, renderWingSvg(false), 'left') : null,
+      showWings ? box('wing', geo.composerRight - 2, wingY, renderWingSvg(true), 'right') : null,
+      showCorners && geo.isEmptyHome && !(prefs.dashboard && prefs.dashboardCollapsed) ? box('frame-corner', cr.x + 18, cr.y + 18, renderCornerSvg(0)) : null,
+      showCorners ? box('frame-corner', cr.x + 18, cr.y + cr.h - 40, renderCornerSvg(-90)) : null,
+      showCorners ? box('frame-corner', cr.x + cr.w - 40, cr.y + 52, renderCornerSvg(90)) : null
     )
   }
 
@@ -1104,23 +1213,15 @@ function createUi(deps) {
   function AppearanceSection(props) {
     const { prefs, setPrefs, lang, t } = props
     return d(
-      'dss-group',
+      'group',
       gt(t('sectionColorMode')),
-      h(SegmentGroup, {
-        options: [{ id: 'dark', label: t('modeDark') }, { id: 'light', label: t('modeLight') }, { id: 'system', label: t('modeSystem') }],
-        value: prefs.colorMode,
-        onChange: (id) => setPrefs({ colorMode: id }),
-      }),
+      h(SegmentGroup, { options: opts(t, ['dark', 'modeDark'], ['light', 'modeLight'], ['system', 'modeSystem']), value: prefs.colorMode, onChange: (id) => setPrefs({ colorMode: id }) }),
       gt(t('sectionTheme')),
       h(ThemeGrid, { prefs, setPrefs, lang }),
       gt(t('sectionAccent')),
       h(AccentRow, { prefs, setPrefs, lang }),
       gt(t('sectionCorners')),
-      h(SegmentGroup, {
-        options: [{ id: 'sharp', label: t('cornerSharp') }, { id: 'balanced', label: t('cornerBalanced') }, { id: 'soft', label: t('cornerSoft') }],
-        value: prefs.corners,
-        onChange: (id) => setPrefs({ corners: id }),
-      })
+      h(SegmentGroup, { options: opts(t, ['sharp', 'cornerSharp'], ['balanced', 'cornerBalanced'], ['soft', 'cornerSoft']), value: prefs.corners, onChange: (id) => setPrefs({ corners: id }) })
     )
   }
 
@@ -1128,40 +1229,26 @@ function createUi(deps) {
     const { prefs, setPrefs, t, alwaysExpand } = props
     const showSub = alwaysExpand || prefs.surface
     return d(
-      'dss-group',
+      'group',
       gt(t('sectionCraft')),
-      h(SwitchRow, { label: t('toggleSurface'), checked: prefs.surface, onChange: (v) => setPrefs({ surface: v }) }),
-      showSub ? h(SwitchRow, { label: t('toggleCaustic'), checked: prefs.causticEdge, onChange: (v) => setPrefs({ causticEdge: v }) }) : null,
-      showSub ? h(SwitchRow, { label: t('togglePointerGlow'), checked: prefs.pointerGlow, onChange: (v) => setPrefs({ pointerGlow: v }) }) : null,
-      showSub
-        ? h(SliderRow, {
-            label: t('labelSurfaceIntensity'),
-            display: Math.round(prefs.surfaceIntensity * 100) + '%',
-            min: 0,
-            max: 1,
-            step: 0.02,
-            value: prefs.surfaceIntensity,
-            onChange: (v) => setPrefs({ surfaceIntensity: v }),
-          })
-        : null,
-      h(SwitchRow, { label: t('toggleFont'), checked: prefs.font, onChange: (v) => setPrefs({ font: v }) }),
+      sw(prefs, setPrefs, t, 'toggleSurface', 'surface'),
+      showSub ? sw(prefs, setPrefs, t, 'toggleCaustic', 'causticEdge') : null,
+      showSub ? sw(prefs, setPrefs, t, 'togglePointerGlow', 'pointerGlow') : null,
+      showSub ? sl(prefs, setPrefs, t, 'labelSurfaceIntensity', 'surfaceIntensity', Math.round(prefs.surfaceIntensity * 100) + '%', 0, 1, 0.02) : null,
+      sw(prefs, setPrefs, t, 'toggleFont', 'font'),
       gt(t('sectionMotion')),
-      h(SegmentGroup, {
-        options: [{ id: 'full', label: t('motionFull') }, { id: 'subtle', label: t('motionSubtle') }, { id: 'off', label: t('motionOff') }],
-        value: prefs.motion,
-        onChange: (id) => setPrefs({ motion: id }),
-      })
+      h(SegmentGroup, { options: opts(t, ['full', 'motionFull'], ['subtle', 'motionSubtle'], ['off', 'motionOff']), value: prefs.motion, onChange: (id) => setPrefs({ motion: id }) })
     )
   }
 
   function WidgetsSection(props) {
     const { prefs, setPrefs, t } = props
     return d(
-      'dss-group',
+      'group',
       gt(t('sectionWidgets')),
-      h(SwitchRow, { label: t('toggleDashboard'), checked: prefs.dashboard, onChange: (v) => setPrefs({ dashboard: v, dashboardCollapsed: false }) }),
-      h(SwitchRow, { label: t('toggleCompanions'), checked: prefs.companions, onChange: (v) => setPrefs({ companions: v }) }),
-      h(SwitchRow, { label: t('toggleOrnaments'), checked: prefs.ornaments, onChange: (v) => setPrefs({ ornaments: v }) })
+      sw(prefs, setPrefs, t, 'toggleDashboard', 'dashboard', { dashboardCollapsed: false }),
+      sw(prefs, setPrefs, t, 'toggleCompanions', 'companions'),
+      sw(prefs, setPrefs, t, 'toggleOrnaments', 'ornaments')
     )
   }
 
@@ -1172,31 +1259,30 @@ function createUi(deps) {
     const onExport = () => {
       const json = store.exportJson()
       if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        navigator.clipboard.writeText(json).then(() => setFeedback(t('copiedHint')), () => setFeedback(t('copiedHint')))
-      } else {
-        setFeedback(t('copiedHint'))
+        navigator.clipboard.writeText(json).catch(() => {})
       }
+      setFeedback(t('copiedHint'))
     }
     const onImportFile = (event) => {
       const file = event && event.target && event.target.files && event.target.files[0]
       if (!file || typeof file.text !== 'function') return
       file.text().then((text) => setFeedback(store.importJson(text) ? t('importedHint') : t('importError')), () => setFeedback(t('importError')))
     }
-    const restoreBtn = prefs.enabled ? b('dss-btn dss-btn-danger', () => setPrefs({ enabled: false }), t('restoreOfficial')) : null
+    const restoreBtn = prefs.enabled ? b('btn btn-danger', () => setPrefs({ enabled: false }), t('restoreOfficial')) : null
     return d(
-      'dss-group',
+      'group',
       gt(t('sectionSystem')),
       d(
-        'dss-btn-row',
-        b('dss-btn', onExport, t('exportConfig')),
+        'btn-row',
+        b('btn', onExport, t('exportConfig')),
         h('input', { ref: importRef, type: 'file', accept: 'application/json,.json', className: 'dss-file-input', onChange: onImportFile }),
-        b('dss-btn', () => importRef.current && importRef.current.click(), t('importConfig')),
-        b('dss-btn', () => store.reset(), t('resetDefaults')),
+        b('btn', () => importRef.current && importRef.current.click(), t('importConfig')),
+        b('btn', () => store.reset(), t('resetDefaults')),
         inlineRestore ? restoreBtn : null
       ),
       !inlineRestore ? restoreBtn : null,
-      feedback ? d('dss-notice', feedback) : null,
-      showStorageHint && store.channel() === 'localStorage' ? d('dss-notice', t('statusStorageLocal')) : null
+      feedback ? d('notice', feedback) : null,
+      showStorageHint && store.channel() === 'localStorage' ? d('notice', t('statusStorageLocal')) : null
     )
   }
 
@@ -1213,17 +1299,9 @@ function createUi(deps) {
       const update = () => {
         const next = getComposerGeo()
         setGeo((prev) =>
-          prev.hasComposer === next.hasComposer &&
-          prev.isEmptyHome === next.isEmptyHome &&
-          prev.centerX === next.centerX &&
-          prev.dashBottom === next.dashBottom &&
-          prev.dashMaxHeight === next.dashMaxHeight &&
-          prev.composerLeft === next.composerLeft &&
-          prev.composerWidth === next.composerWidth &&
-          prev.composerTop === next.composerTop &&
-          prev.composerFocused === next.composerFocused &&
-          prev.companionsLeft === next.companionsLeft &&
-          prev.companionsTop === next.companionsTop
+          'hasComposer isEmptyHome centerX dashBottom dashMaxHeight composerLeft composerWidth composerTop composerFocused companionsLeft companionsTop'
+            .split(' ')
+            .every((k) => prev[k] === next[k])
             ? prev
             : next
         )
@@ -1238,13 +1316,7 @@ function createUi(deps) {
       }
     }, [prefs.enabled, prefs.dashboard, prefs.dashboardCollapsed])
 
-    const tabs = [
-      { id: 'appearance', label: t('tabAppearance') },
-      { id: 'craft', label: t('tabCraft') },
-      { id: 'ambient', label: t('tabAmbient') },
-      { id: 'widgets', label: t('tabWidgets') },
-      { id: 'system', label: t('tabSystem') },
-    ]
+    const tabs = opts(t, ['appearance', 'tabAppearance'], ['craft', 'tabCraft'], ['ambient', 'tabAmbient'], ['widgets', 'tabWidgets'], ['system', 'tabSystem'])
 
     return d(
       null,
@@ -1253,7 +1325,7 @@ function createUi(deps) {
       h(PixelCompanions, { prefs, geo, lang }),
       prefs.dockVisible
         ? d(
-            'dss-ui',
+            'ui',
             h(
               'button',
               {
@@ -1271,19 +1343,19 @@ function createUi(deps) {
                   'div',
                   { className: 'dss-drawer', role: 'region', 'aria-label': t('pluginTitle') },
                   d(
-                    'dss-head',
-                    d('dss-brand', h(GemIcon, { size: 17 }), d(null, d('dss-brand-title', t('pluginTitle')), d('dss-brand-sub', 'v' + VERSION + ' · ' + t('shortcutHint')))),
+                    'head',
+                    d('brand', h(GemIcon, { size: 17 }), d(null, d('brand-title', t('pluginTitle')), d('brand-sub', 'v' + VERSION + ' · ' + t('shortcutHint')))),
                     h('button', { type: 'button', className: 'dss-icon-btn', title: t('dockClose'), 'aria-label': t('dockClose'), onClick: () => setPrefs({ dockOpen: false }) }, '×')
                   ),
                   diag && diag.conflict && diag.conflict.conflict
                     ? h('div', { className: 'dss-notice dss-warn', style: { marginBottom: '8px' } }, t('statusConflict'))
                     : null,
                   !prefs.enabled
-                    ? d('dss-group', d('dss-notice', t('officialModeHint')), b('dss-btn dss-btn-primary', () => setPrefs({ enabled: true }), t('reEnableSkin')))
+                    ? d('group', d('notice', t('officialModeHint')), b('btn btn-primary', () => setPrefs({ enabled: true }), t('reEnableSkin')))
                     : d(
                         null,
                         d(
-                          'dss-tabs',
+                          'tabs',
                           tabs.map((item) =>
                             h('button', { key: item.id, type: 'button', className: 'dss-tab', 'data-active': String(tab === item.id), onClick: () => setTab(item.id) }, item.label)
                           )
@@ -1309,23 +1381,23 @@ function createUi(deps) {
     const diag = getDiagnostics()
 
     return d(
-      'dss-ui dss-settings',
-      diag && diag.conflict && diag.conflict.conflict ? d('dss-notice dss-warn', t('statusConflict')) : null,
-      diag && diag.drift && diag.drift.drifted ? d('dss-notice dss-warn', t('statusDrift')) : null,
+      'ui settings',
+      diag && diag.conflict && diag.conflict.conflict ? d('notice warn', t('statusConflict')) : null,
+      diag && diag.drift && diag.drift.drifted ? d('notice warn', t('statusDrift')) : null,
       d(
-        'dss-group',
-        h(SwitchRow, { label: t('masterEnable'), checked: prefs.enabled, onChange: (v) => setPrefs({ enabled: v }) }),
-        h(SwitchRow, { label: t('toggleDock'), checked: prefs.dockVisible, onChange: (v) => setPrefs({ dockVisible: v }) })
+        'group',
+        sw(prefs, setPrefs, t, 'masterEnable', 'enabled'),
+        sw(prefs, setPrefs, t, 'toggleDock', 'dockVisible')
       ),
       prefs.enabled
         ? d(
-            'dss-settings',
+            'settings',
             h(AppearanceSection, { prefs, setPrefs, lang, t }),
             h(CraftSection, { prefs, setPrefs, t, alwaysExpand: true }),
             h(WallpaperSection, { prefs, setPrefs, t }),
             h(WidgetsSection, { prefs, setPrefs, t })
           )
-        : d('dss-group', d('dss-notice', t('officialModeHint')), b('dss-btn dss-btn-primary', () => setPrefs({ enabled: true }), t('reEnableSkin'))),
+        : d('group', d('notice', t('officialModeHint')), b('btn btn-primary', () => setPrefs({ enabled: true }), t('reEnableSkin'))),
       h(SystemSection, { prefs, setPrefs, t, inlineRestore: true, showStorageHint: true })
     )
   }

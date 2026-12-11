@@ -183,8 +183,8 @@ function collectWorkspaceStats(ctx, doc) {
 
   // 若服务未返回列表，优雅降级读取侧栏 DOM 中已渲染的树项与时间标签
   let sessionCount = rawSessions.length
-  if (sessionCount === 0 && doc && doc.querySelector) {
-    const port = doc.querySelector('[data-sidebar-scrollport]')
+  if (sessionCount === 0) {
+    const port = qs(doc, '[data-sidebar-scrollport]')
     if (port && port.querySelectorAll) {
       const rows = port.querySelectorAll('[role="treeitem"], [data-slot="sidebar.session.row.leading"]')
       if (rows.length > 0) {
@@ -216,21 +216,69 @@ function collectWorkspaceStats(ctx, doc) {
     if (nowMs - ts <= 30 * dayMs) recent30d++
   }
 
-  // 至少标记今天有 1 次当前活跃，避免全新安装热力图全空
+  // 读取并合并本地活跃日记（仅存日期计数，零隐私上传），使热力图真实累加每天使用轨迹
   const todayKey = dayKey(nowMs)
+  try {
+    const ls = typeof window !== 'undefined' && window.localStorage ? window.localStorage : null
+    if (ls) {
+      const kAct = 'dsh-sapphire-skin:activity:v1'
+      const saved = JSON.parse(ls.getItem(kAct) || '{}')
+      if (saved && typeof saved === 'object') {
+        if (!saved[todayKey]) {
+          saved[todayKey] = 1
+          const keys = Object.keys(saved).sort()
+          while (keys.length > 180) delete saved[keys.shift()]
+          ls.setItem(kAct, JSON.stringify(saved))
+        }
+        for (const dk of Object.keys(saved)) {
+          const n = Number(saved[dk]) || 0
+          if (n > 0) dayCounts.set(dk, Math.max(dayCounts.get(dk) || 0, n))
+        }
+      }
+    }
+  } catch (err) {
+    /* ignore */
+  }
   if (!dayCounts.has(todayKey)) dayCounts.set(todayKey, 1)
 
-  // 生成 18 周 × 7 天 = 126 天热力图矩阵
+  // 计算连续活跃天数（Streak）
+  let streak = 0
+  for (let d0 = 0; d0 < 180; d0++) {
+    const k = dayKey(nowMs - d0 * dayMs)
+    if ((dayCounts.get(k) || 0) > 0) streak++
+    else break
+  }
+
+  // 生成严格对齐周一→周日的 18 周 × 7 天 = 126 格日历矩阵 + 顶部月份标尺
   const weeks = 18
   const totalDays = weeks * 7
+  const todayDow = (now.getDay() + 6) % 7
+  const endSundayMs = nowMs + (6 - todayDow) * dayMs
+  const startMondayMs = endSundayMs - (totalDays - 1) * dayMs
   const cells = []
+  const months = []
   let maxCount = 1
-  for (let offset = totalDays - 1; offset >= 0; offset--) {
-    const ts = nowMs - offset * dayMs
+  let totalHits = 0
+  let lastMCol = -3
+  for (let idx = 0; idx < totalDays; idx++) {
+    const ts = startMondayMs + idx * dayMs
+    const dtObj = new Date(ts)
     const key = dayKey(ts)
-    const count = dayCounts.get(key) || 0
+    const future = key > todayKey
+    const count = future ? 0 : dayCounts.get(key) || 0
     if (count > maxCount) maxCount = count
-    cells.push({ date: key, count })
+    totalHits += count
+    const col = Math.floor(idx / 7)
+    const dow = idx % 7
+    if (dow === 0) {
+      const m = dtObj.getMonth() + 1
+      const prevM = idx >= 7 ? new Date(ts - 7 * dayMs).getMonth() + 1 : 0
+      if ((col === 0 || m !== prevM) && col - lastMCol >= 2) {
+        months.push({ col, month: m })
+        lastMCol = col
+      }
+    }
+    cells.push({ date: key, count, dow, isToday: key === todayKey, future })
   }
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i].count
@@ -242,8 +290,12 @@ function collectWorkspaceStats(ctx, doc) {
     workspaces: workspaceNames.length,
     workspaceNames: workspaceNames.slice(0, 8),
     activeDays: dayCounts.size,
+    streak: Math.max(streak, 1),
+    todayCount: dayCounts.get(todayKey) || 1,
+    totalHits,
     recent7d: Math.max(recent7d, 1),
     recent30d: Math.max(recent30d, recent7d, 1),
+    months,
     heatmap: cells,
   }
 }
