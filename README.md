@@ -46,7 +46,7 @@
 
 ## 安装指南
 
-> **注意**：操作 DSH 桌面端 `desktop` profile 时，必须使用桌面应用自带的 `dsh` 命令（Windows 默认位于 `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd`）。
+> **注意**：操作 DSH 桌面端 `desktop` profile 时，必须使用桌面应用自带的 `dsh` 命令（Windows 默认位于 `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd`）。鲸鱼形象安装dsh-pet后可以变为鲸鱼娘,未安装则为默认像素小鲸鱼
 
 ### 方式一：通过 GitHub 安装（推荐）
 
