@@ -80,15 +80,41 @@ function createDocument() {
 }
 
 function defaultTheme() {
-  const state = { overrideLayers: 0, registered: [] }
+  const state = { layers: [], calls: [], registered: [] }
   return {
     state,
-    getTheme: () => ({ id: 'light', colorScheme: 'light', revision: 1 }),
+    // 形状对齐真实 ThemeSnapshot（preference / fontSize / active / themes / revision）
+    getTheme: () => ({
+      preference: 'system',
+      fontSize: 14,
+      active: { id: 'dark', colorScheme: 'dark', tokens: {} },
+      themes: [
+        { id: 'light', colorScheme: 'light', tokens: {} },
+        { id: 'dark', colorScheme: 'dark', tokens: {} },
+      ],
+      revision: 1,
+    }),
     exportInspectTokens: () => Array.from({ length: 107 }, (_, i) => ({ name: '--dsw-alias-token-' + i })),
-    overrideTokens: () => {
-      state.overrideLayers += 1
+    /**
+     * 对齐真实宿主的 overrideTokens：
+     * - 值必须是 `{ light, dark }` 字符串对，裸字符串直接抛错；
+     * - 返回的 disposer 只撤销自己创建的那一层。
+     */
+    overrideTokens: (source, tokens) => {
+      for (const [name, value] of Object.entries(tokens)) {
+        if (typeof value === 'string') {
+          throw new TypeError(`theme override "${name}" from "${source}" is a bare string`)
+        }
+        if (typeof value !== 'object' || value === null || typeof value.light !== 'string' || typeof value.dark !== 'string') {
+          throw new TypeError(`theme override "${name}" from "${source}" must map to a { light, dark } pair`)
+        }
+      }
+      const layer = { source, tokens }
+      state.calls.push(layer)
+      state.layers.push(layer)
       return () => {
-        state.overrideLayers -= 1
+        const index = state.layers.indexOf(layer)
+        if (index >= 0) state.layers.splice(index, 1)
       }
     },
     register: (definition) => {
@@ -127,10 +153,21 @@ export function createHost(options = {}) {
   const modules = 'modules' in options ? options.modules : defaultModules()
 
   const loadCalls = []
+  const storage = new Map()
   const window = {
     __ModuleLoader__: {
       load(payload) {
         loadCalls.push(payload)
+      },
+    },
+    // 假 localStorage：主题偏好读写走这里
+    localStorage: {
+      getItem: (key) => (storage.has(key) ? storage.get(key) : null),
+      setItem: (key, value) => {
+        storage.set(key, String(value))
+      },
+      removeItem: (key) => {
+        storage.delete(key)
       },
     },
   }
@@ -151,12 +188,31 @@ export function createHost(options = {}) {
 
   const document = createDocument()
   const effects = []
+
+  /** 模拟 cordis 注册表：只包含真实提供的服务名。 */
+  const store = {}
+  if (theme) store.theme = {}
+  if (slots) store.slots = {}
+  if (configForms) store.configForms = {}
+
   const ctx = {
     theme,
     slots,
     configForms,
-    effect(fn) {
-      effects.push(fn)
+    reflect: { store },
+    get(name) {
+      return ctx[name]
+    },
+    /**
+     * 真实宿主契约（dsh 0.2.2-rc.5 的 assets/index-*.js，fiber.effect）：
+     * 立刻执行回调；只有回调**返回函数**才会被登记为 disposer，
+     * 返回 undefined 等非函数值时宿主抛 TypeError('Invalid effect')。
+     */
+    effect(fn, label = 'anonymous') {
+      const result = fn()
+      if (typeof result !== 'function') throw new TypeError('Invalid effect')
+      effects.push({ label, disposer: result })
+      return result
     },
   }
 
@@ -169,11 +225,18 @@ export function createHost(options = {}) {
     ctx,
     document,
     window,
+    storage,
     themeState: theme ? theme.state : undefined,
     apply: () => exports.apply(ctx),
+    /** 按宿主语义逆序执行已登记的 disposer（等价于停用插件）。 */
     dispose: () => {
-      while (effects.length) effects.pop()()
+      while (effects.length) {
+        const entry = effects.pop()
+        entry.disposer()
+      }
     },
+    /** 当前已登记的 effect 标签，便于断言"恰好登记一个回收函数"。 */
+    registeredEffects: () => effects.map((entry) => entry.label),
     restore: () => {
       if (previousDocument === undefined) delete globalThis.document
       else globalThis.document = previousDocument
