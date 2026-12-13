@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>深海折光 · DSH 交互预览</title>
+<style>
+  :root { color-scheme: dark; background:#041127; color:#e1edff; font:14px/1.5 'Segoe UI','Microsoft YaHei',sans-serif; }
+  :root[data-dsh-sapphire-scheme=light] { color-scheme: light; color:#15335f; background:#edf6ff; }
+  body { margin:0; }
+  header { position:fixed; z-index:1; left:5%; top:4%; right:5%; display:flex; align-items:center; gap:12px; }
+  header strong { margin-right:auto; letter-spacing:.25em; font-size:12px; }
+  header output { font:12px Consolas, monospace; opacity:.75; }
+  button { color:inherit; background:#6684bf12; border:1px solid #799cdb55; border-radius:9px; padding:7px 14px; cursor:pointer; }
+  button:hover { background:#69c8ff33; }
+  main { position:fixed; inset:0; }
+  article { position:absolute; top:47%; width:min(712px,calc(100% - 36px)); left:50%; transform:translateX(-50%); }
+  .compact article { top:auto; bottom:40px; }
+  .compact h1 { display:none; }
+  h1 { position:absolute; width:100%; bottom:calc(100% + 46px); margin:0; text-align:center; font-size:24px; font-weight:500; letter-spacing:.09em; }
+  form { box-sizing:border-box; height:116px; padding:13px 16px 11px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  textarea { box-sizing:border-box; resize:none; outline:none; flex:0 0 100%; height:56px; color:inherit; background:none; border:none; font:inherit; }
+  textarea::placeholder { color:inherit; opacity:.55; }
+  small { opacity:.72; }
+  form button { padding:4px 12px; font-size:16px; }
+  @media(max-width:600px) { header strong { display:none; } header { justify-content:center; } }
+</style>
+<body>
+  <header><strong>ABYSS &nbsp; / &nbsp; 深海折光</strong><output id="meter"></output><button id="layout">对话布局</button><button id="light">浅色</button></header>
+  <main data-dsh-center-col>
+    <article>
+      <h1>探索未至之境</h1>
+      <form data-composer-card>
+        <textarea placeholder="输入文字，按 Enter 体验探测回波…" aria-label="本地交互预览"></textarea>
+        <small role="status">本地预览 · 不发送内容</small>
+        <button type="submit" aria-label="发送">↑</button>
+      </form>
+    </article>
+  </main>
+  <script>
+    // Stand in for just the host slot and hooks needed by the ornament component.
+    // Geometry, SVG, event handlers, CSS and ocean are from the shipped bundle.
+    let studio, effect, dispose, layer
+    const react = {
+      createElement: (tag, props, ...children) => ({ tag, props, children }),
+      useState: value => [typeof value === 'function' ? value() : value, () => {}],
+      useRef: current => ({ current }),
+      useEffect: fn => { effect = fn },
+    }
+    const slots = {
+      inject(name, init) { if (name === 'shell.overlay') Array.from(init()) },
+      register(options, component) { studio = component },
+    }
+    function makeNode({ tag, props, children }) {
+      const el = tag === 'div' ? document.createElement(tag) : document.createElementNS('http://www.w3.org/2000/svg', tag)
+      for (const [key, value] of Object.entries(props || {})) {
+        if (value == null) continue
+        if (key === 'ref') value.current = el
+        else if (key === 'style') for (const [name, n] of Object.entries(value)) el.style[name] = n + 'px'
+        else el.setAttribute(key === 'className' ? 'class' : key.replace(/^(stroke|stop|clip)([A-Z])/, (_, a, b) => a + '-' + b.toLowerCase()), value)
+      }
+      for (const child of children) if (child) el.appendChild(makeNode(child))
+      return el
+    }
+    function render() {
+      const component = studio().children[0]
+      const node = component.tag(component.props)
+      if (dispose) dispose()
+      if (layer) layer.remove()
+      layer = makeNode(node)
+      document.body.appendChild(layer)
+      dispose = effect()
+    }
+    function sync() {
+      const geo = studio().children[0].props.geo
+      layer.dataset.focused = geo.composerFocused
+    }
+    Object.defineProperty(window, 'localStorage', { value: null })
+    window.__ModuleLoader__ = { load(m) { window.skin = m.factory(name => name === 'react' ? react : null) } }
+  </script>
+  <script src="../lib/client.js"></script>
+  <script>
+    const get = selector => document.querySelector(selector)
+    const main = get('main'), form = get('form'), field = get('textarea'), statusLine = get('small')
+    if (location.hash === '#clean') get('header').style.display = 'none'
+    window.skin.apply({ slots })
+    const api = window.__dshSapphireSkin
+    api.setPrefs({ wallpaper:'frost-caustic', colorMode:'dark', dashboardCollapsed:true })
+    render()
+    window.addEventListener('resize', render)
+    form.onfocusin = form.onfocusout = sync
+    get('#layout').onclick = e => {
+      e.target.textContent = main.classList.toggle('compact') ? '首页布局' : '对话布局'
+      render()
+    }
+    get('#light').onclick = e => {
+      const dark = api.prefs().colorMode === 'light'
+      api.setPrefs({ colorMode: dark ? 'dark' : 'light' })
+      e.target.textContent = dark ? '浅色' : '深色'
+    }
+    field.onkeydown = e => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit() }
+    }
+    let reply, finish
+    form.onsubmit = e => {
+      e.preventDefault()
+      clearTimeout(reply); clearTimeout(finish)
+      main.setAttribute('aria-busy', 'true')
+      delete form.dataset.streaming
+      statusLine.textContent = '模拟思考中…'
+      sync()
+      reply = setTimeout(() => {
+        form.dataset.streaming = 'true'
+        statusLine.textContent = '模拟回答中…'
+        sync()
+      }, 3000)
+      finish = setTimeout(() => {
+        main.removeAttribute('aria-busy')
+        delete form.dataset.streaming
+        statusLine.textContent = '本地预览 · 不发送内容'
+        sync()
+      }, 6200)
+    }
+    setInterval(() => {
+      const stats = api.oceanStats()
+      get('#meter').textContent = `${stats.renderer} / ${stats.fps || '—'} FPS`
+    }, 500)
+  </script>
+</body>
+</html>

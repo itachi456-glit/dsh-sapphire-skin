@@ -22,6 +22,7 @@ const MANIFEST = [
   'i18n.js',
   'themes.js',
   'css.js',
+  'ocean.js',
   'media.js',
   'dom.js',
   'store.js',
@@ -289,325 +290,154 @@ function compactSource(source, fileName) {
     }
     folded.push(s)
   }
-  let res = folded.join('\n').replace(/catch\([a-zA-Z_$][a-zA-Z0-9_$]*\)\{\}/g, 'catch{}')
+  // 2.5) 安全合并相邻的单行 const/let 声明（前一行括号配平且无顶层分号时 const a=1\nconst b=2 -> const a=1,b=2）
+  const isBalancedNoSemi = (str) => {
+    let p = 0
+    let b = 0
+    let c = 0
+    let q = ''
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i]
+      if (q) {
+        if (ch === '\\') i++
+        else if (ch === q) q = ''
+        continue
+      }
+      if (ch === "'" || ch === '"') {
+        q = ch
+        continue
+      }
+      if (ch === '(') p++
+      else if (ch === ')') p--
+      else if (ch === '[') b++
+      else if (ch === ']') b--
+      else if (ch === '{') c++
+      else if (ch === '}') c--
+      else if (ch === ';' && p === 0 && b === 0 && c === 0) return false
+    }
+    return !q && p === 0 && b === 0 && c === 0
+  }
+  const declMerged = []
+  for (const s of folded) {
+    if (declMerged.length > 0) {
+      const prev = declMerged[declMerged.length - 1]
+      const mPrev = prev.match(/^(const|let) /)
+      const mCur = s.match(/^(const|let) /)
+      if (mPrev && mCur && mPrev[1] === mCur[1] && isBalancedNoSemi(prev) && isBalancedNoSemi(s)) {
+        declMerged[declMerged.length - 1] = prev + ',' + s.slice(mCur[0].length)
+        continue
+      }
+    }
+    declMerged.push(s)
+  }
+  let res = declMerged.join('\n').replace(/catch\([a-zA-Z_$][a-zA-Z0-9_$]*\)\{\}/g, 'catch{}')
   if (fileName !== 'config.js') {
     res = res
       .replace(/typeof ([a-zA-Z_$][a-zA-Z0-9_$.]*\.[a-zA-Z0-9_$]+)==='function'/g, 'isFn($1)')
       .replace(/typeof ([a-zA-Z_$][a-zA-Z0-9_$.]*\.[a-zA-Z0-9_$]+)!=='function'/g, '!isFn($1)')
+      .replace(/\bBoolean\(/g, '!!(')
       .replace(/\bMath\.max\(/g, 'M_X(')
       .replace(/\bMath\.min\(/g, 'M_N(')
       .replace(/\bMath\.round\(/g, 'M_R(')
+      .replace(/\bMath\.sin\(/g, 'M_S(')
+      .replace(/\bMath\.abs\(/g, 'M_A(')
+      .replace(/\bMath\.floor\(/g, 'M_F(')
+      .replace(/\bMath\.random\(/g, 'M_D(')
       .replace(/\bArray\.isArray\(/g, 'isArr(')
       .replace(/\bObject\.keys\(/g, 'oKeys(')
+      .replace(/===undefined\b/g, '===void 0')
+      .replace(/!==undefined\b/g, '!==void 0')
+  }
+  if (fileName === 'css.js') {
+    res = res
+      .replace(/\balpha\(seed\.accentFill,/g, 'af(seed,')
+      .replace(/\balpha\(seed\.accentText,/g, 'at(seed,')
   }
   return res
 }
 
-/** 仅在字符串与正则外部，把 IIFE 闭包内私有的超长顶层常量/函数名安全映射为短名（绝不触碰导出属性或字符串）。 */
-const INTERNAL_SHORT = {
-  DEFAULT_PREFS: '_DP',
-  WALLPAPER_ACTIVE_ATTR: '_WA',
-  WALLPAPER_ATTR: '_WP',
-  POINTER_GLOW_ATTR: '_PG',
-  CAUSTIC_ATTR: '_CA',
-  CORNERS_ATTR: '_CN',
-  MOTION_ATTR: '_MT',
-  SCHEME_ATTR: '_SC',
-  HOME_ACTIVE_ATTR: '_HA',
-  HOME_SHIFT_ATTR: '_HS',
-  MEDIA_STORE_NAME: '_MS',
-  MEDIA_DB_NAME: '_MD',
-  MEDIA_KEY: '_MK',
-  SERVICE_CANDIDATES: '_SV',
-  PROBE_LAYER_SOURCE: '_PL',
-  LAYER_SOURCE: '_LS',
-  VALID_WALLPAPERS: '_VW',
-  VALID_CORNERS: '_VC',
-  VALID_MOTIONS: '_VM',
-  VALID_MODES: '_VD',
-  STORAGE_KEY: '_SK',
-  STYLE_ID: '_SI',
-  UI_STYLE_ID: '_UI',
-  TOKEN_NAME_LIMIT: '_TL',
-  createManagedStyle: '_cMS',
-  createFontManager: '_cFM',
-  createPointerGlowManager: '_cPG',
-  createHomeLayoutAnchor: '_cHA',
-  createMediaManager: '_cMM',
-  collectWorkspaceStats: '_cWS',
-  detectSkinConflict: '_dSC',
-  checkTokenDrift: '_cTD',
-  mountWallpaper: '_mWP',
-  startAmbientCanvas: '_sAC',
-  buildSkinCss: '_bSC',
-  buildUiCss: '_bUC',
-  buildOverrides: '_bOV',
-  deriveTokens: '_dTK',
-  presetWallpaperBackground: '_pWB',
-  gemSurfaceBackground: '_gSB',
-  pushPointerBorderRules: '_pPB',
-  syncRightOffset: '_sRO',
-  clearRightOffset: '_cRO',
-  watchRightOffset: '_wRO',
-  normalizePrefs: '_nPF',
-  createTranslator: '_cTR',
-  wallpaperDispose: '_wD',
-  themeService: '_tS',
-  currentRecord: '_cR',
-  PixelCompanions: '_PC',
-  OpticalOrnaments: '_OO',
-  HomeDashboard: '_HD',
-  WallpaperSection: '_WS',
-  AppearanceSection: '_AS',
-  CraftSection: '_CS',
-  WidgetsSection: '_WG',
-  SystemSection: '_SS',
-  PixelWhale: '_PW',
-  PixelJelly: '_PJ',
-  PixelShard: '_PS',
-  SegmentGroup: '_SG',
-  SwitchRow: '_SR',
-  SliderRow: '_SL',
-  AccentRow: '_AR',
-  ThemeGrid: '_TG',
-  GemIcon: '_GI',
-  spawnPulse: '_sP',
-  drawTelemetryArc: '_dTA',
-  renderWingSvg: '_rW',
-  renderCrownSvg: '_rC',
-  renderRailSvg: '_rR',
-  renderCornerSvg: '_rK',
-  switchHeroClip: '_sHC',
-  applyTransform: '_aTF',
-  spawnRipple: '_sRP',
-  onPointerDown: '_pD',
-  onPointerMove: '_pM',
-  onPointerUp: '_pU',
-  onHeroSlotReady: '_hR',
-  onHeroSlotError: '_hE',
-  onHeroSlotEnded: '_hN',
-  renderHeroStage: '_rHS',
-  runHostProbe: '_rHP',
-  readService: '_rSv',
-  describeError: '_dEr',
-  extractList: '_eLs',
-  parseRelativeAgeMs: '_pRA',
-  syncHostColorMode: '_sHM',
-  findComposerBlock: '_fCB',
-  readComputedTranslateY: '_rTY',
-  rewriteFontValue: '_rFV',
-  clearRootAttrs: '_cRA',
-  effectiveScheme: '_eSc',
-  initialHostPref: '_iHP',
-  btnRefs: '_bR',
-  bodyRefs: '_yR',
-  tipRefs: '_tR',
-  vidRefs: '_vR',
-  rippleHostRef: '_rH',
-  boundsRef: '_bN',
-  heroClipRef: '_hC',
-  tapLockRef: '_tL',
-  frontRef: '_fR',
-  slotClips: '_sC',
-  setSlotClips: '_sSC',
-  frontSlot: '_fS',
-  setFrontSlot: '_sFS',
-  heroClip: '_hCl',
-  setHeroClip: '_sHCl',
-  heroLines: '_hLn',
-  PET_CLIPS: '_PCL',
-  petRoute: '_pRt',
-  canBridge: '_cBr',
-  initHeroX: '_iHX',
-  stateRef: '_stR',
-  dragRef: '_drR',
-  showTip: '_shT',
-  fontManager: '_fM',
-  pointerGlow: '_pG',
-  homeAnchor: '_hA',
-  skinStyle: '_sSt',
-  uiStyle: '_uSt',
-  layerDispose: '_lDp',
-  activeTeardown: '_aTd',
-  currentCtx: '_cCx',
-  hoverCell: '_hCl2',
-  setHoverCell: '_sH2',
-  pinCell: '_pCl',
-  setPinCell: '_sPC',
-  todoInput: '_tIn',
-  setTodoInput: '_sTI',
-  promptInput: '_pIn',
-  setPromptInput: '_sPI',
-  defaultPrompts: '_dPr',
-  fillComposer: '_fCm',
-  cycleTheme: '_cTh',
-  saveTodos: '_sTd',
-  addTodo: '_aTd2',
-  addPrompt: '_aPr',
-  pomoMode: '_pMd',
-  setPomoMode: '_sPM',
-  pomoLeft: '_pLf',
-  setPomoLeft: '_sPL',
-  pomoRun: '_pRn',
-  setPomoRun: '_sPR',
-  flashMsg: '_fMg',
-  fmtSec: '_fSc',
-  activeCell: '_aCl',
-  heatInfo: '_hIf',
-  tabItems: '_tIt',
-  dowNames: '_dNm',
-  mNames: '_mNm',
-  lsRead: '_lRd',
-  lsSave: '_lSv',
-  K_TODO: '_KT',
-  K_PROMPT: '_KP',
-  pomoPct: '_pPc',
-  hubMsg: '_hMg',
-  setHubMsg: '_sHM2',
-  pulsePalette: '_pPl',
-  rgbAccent: '_rAc',
-  rgbFill: '_rFl',
-  rgbText: '_rTx',
-  rgbCyan: '_rCy',
-  rgbHi: '_rHi',
-  rgbIndigo: '_rIn',
-  startMondayMs: '_sMM',
-  endSundayMs: '_eSM',
-  todayKey: '_tKy',
-  todayDow: '_tDw',
-  dayCounts: '_dCn',
-  workspaceNames: '_wNm',
-  rawSessions: '_rSs',
-  rawWorkspaces: '_rWs',
-  sessionsSvc: '_sSv',
-  workspacesSvc: '_wSv',
-  overrideKeys: '_oKy',
-  VALID_COLOR_MODES: '_VCM',
-  FAMILY_MARKERS: '_FM',
-  FONT_STACK: '_FS',
-  MONO_STACK: '_MS2',
-  actualRect: '_aRc',
-  configForms: '_cFm',
-  container: '_ctr',
-  normalizeLocale: '_nLc',
-  observer: '_obs',
-  sanitizePrefs: '_sPf',
-  addCheck: '_aCk',
-  listeners: '_lsn',
-  storageChannel: '_sCh',
-  PLUGIN_ID: '_PID',
-  shiftedEl: '_sEl',
-  slotIdx: '_slI',
-  clearanceAboveComposer: '_cAC',
-  currentUrl: '_cUr',
-  timestamps: '_tSt',
-  resetShift: '_rSh',
-  overrides: '_ovr',
-  setFeedback: '_sFb',
-  storage: '_stg',
-  relativeLuminance: '_rLm',
-  candidate: '_cnd',
-  wpActive: '_wpA',
-  intensity: '_int',
-  sessionCount: '_sCn',
-  fileInputRef: '_fIR',
-  disposeLayer: '_dLy',
-  overlayOpacity: '_oOp',
-  openMediaDb: '_oMD',
-  stopped: '_stp',
-  showCorners: '_sCr',
-  PROBE_KEY: '_PK',
-  findTheme: '_fTh',
-  parseHex: '_pHx',
-  revokeCurrent: '_rCr',
-  basePct: '_bPc',
-  sendActive: '_sAc',
-  stopCanvas: '_sCv',
-  readScheme: '_rSc',
-  inspect: '_ins',
-  motionTiming: '_mTm',
-  desiredShift: '_dSh',
-  accentId: '_aId',
-  clampNum: '_cNm',
-  ROOT_ATTR: '_RA',
-  ledger: '_lg',
-  timing: '_tm',
-  bridge: '_br',
-  parsed: '_ps',
-  mkSeed: '_mSd',
-  causticRoot: '_cRt2',
-  setRecord: '_sRc',
-  flashes: '_fls',
-  originals: '_org',
-  touched: '_tch',
-  updateFrame: '_uFr',
-  hostNames: '_hNm',
-  setMediaMsg: '_sMM2',
-  focused: '_fcs',
-  sprites: '_spr',
-  importRef: '_iRf',
-  restoreNow: '_rNw',
-  setPrompts: '_sPr',
-  ptrRoot: '_pRt2',
-  panelBg: '_pBg',
-  addLayer: '_aLy',
-  onLeave: '_oLv',
-  listener: '_ls2',
-  maxCount: '_mCn',
-  apiNames: '_aNm',
-  pixelSvg: '_pSv',
-  prompts: '_prm',
-  cleanups: '_cln',
-  centerEl: '_cEl',
-  teardown: '_tdn',
-  SEED_KEYS: '_SK2',
-  notify: '_ntf',
-  drawFrame: '_dFr',
-  baseAlpha: '_bAl',
-  frameRect: '_fRc',
-  hasResize: '_hRz',
-  hostSaved: '_hSv',
-  plugin: '_plg',
-  propNames: '_pNm',
-  totalDays: '_tDy',
-  showWings: '_sWg',
-  showRails: '_sRl',
-  setBridge: '_sBr',
-  rawBottom: '_rBt',
-  rawText: '_rTx2',
-  clipKey: '_cKy',
-  showSub: '_sSb',
-  service: '_srv',
-  MESSAGES: '_MSG',
-  htmlLang: '_hLn2',
-  override: '_ov2',
-  rimAlpha: '_rAl',
-  wpRoot: '_wRt',
-  record: '_rcd',
-  lastDraw: '_lDr',
-  pulses: '_pls',
-  mainRect: '_mRc',
-  applyNow: '_aNw',
-  clearAll: '_cAl',
-  fallback: '_fBk',
-  hostData: '_hDt',
-  dayKey: '_dKy',
-  lastMCol: '_lMC',
-  usePrefs: '_uPf',
-  curFront: '_cFr',
-  clipName: '_cNm2',
-  feedback: '_fbk',
-  compRect: '_cpR',
-  actualTy: '_aTy',
-  API_KEY: '_AK',
-  glyphs: '_glp',
-  resize: '_rsz',
-  arcBase: '_aBs',
-  targets: '_tgt',
-  changed: '_chg',
+/** 仅在字符串与正则外部，把 IIFE 闭包内私有的超长顶层常量/函数名安全映射为 2 字符短名（绝不触碰导出属性或字符串）。 */
+const INTERNAL_NAMES = [
+  'DEFAULT_PREFS', 'WALLPAPER_ACTIVE_ATTR', 'WALLPAPER_ATTR', 'POINTER_GLOW_ATTR', 'CAUSTIC_ATTR', 'CORNERS_ATTR',
+  'MOTION_ATTR', 'SCHEME_ATTR', 'HOME_ACTIVE_ATTR', 'HOME_SHIFT_ATTR', 'MEDIA_STORE_NAME', 'MEDIA_DB_NAME',
+  'MEDIA_KEY', 'SERVICE_CANDIDATES', 'PROBE_LAYER_SOURCE', 'LAYER_SOURCE', 'VALID_WALLPAPERS', 'VALID_CORNERS',
+  'VALID_MOTIONS', 'VALID_MODES', 'STORAGE_KEY', 'STYLE_ID', 'UI_STYLE_ID', 'TOKEN_NAME_LIMIT', 'createManagedStyle',
+  'createFontManager', 'createPointerGlowManager', 'createHomeLayoutAnchor', 'createMediaManager',
+  'collectWorkspaceStats', 'detectSkinConflict', 'checkTokenDrift', 'mountWallpaper', 'startAmbientCanvas',
+  'buildSkinCss', 'buildUiCss', 'buildOverrides', 'deriveTokens', 'presetWallpaperBackground', 'gemSurfaceBackground',
+  'pushPointerBorderRules', 'syncRightOffset', 'clearRightOffset', 'watchRightOffset', 'normalizePrefs',
+  'createTranslator', 'wallpaperDispose', 'themeService', 'currentRecord', 'PixelCompanions', 'OpticalOrnaments',
+  'HomeDashboard', 'WallpaperSection', 'AppearanceSection', 'CraftSection', 'WidgetsSection', 'SystemSection',
+  'PixelWhale', 'PixelJelly', 'PixelShard', 'SegmentGroup', 'SwitchRow', 'SliderRow', 'AccentRow', 'ThemeGrid',
+  'GemIcon', 'spawnPulse', 'drawTelemetryArc', 'renderWingSvg', 'renderCrownSvg', 'renderRailSvg', 'renderCornerSvg',
+  'switchHeroClip', 'applyTransform', 'spawnRipple', 'onPointerDown', 'onPointerMove', 'onPointerUp',
+  'onHeroSlotReady', 'onHeroSlotError', 'onHeroSlotEnded', 'renderHeroStage', 'runHostProbe', 'readService',
+  'describeError', 'extractList', 'parseRelativeAgeMs', 'syncHostColorMode', 'findComposerBlock',
+  'readComputedTranslateY', 'rewriteFontValue', 'clearRootAttrs', 'effectiveScheme', 'initialHostPref', 'btnRefs',
+  'bodyRefs', 'tipRefs', 'vidRefs', 'rippleHostRef', 'boundsRef', 'heroClipRef', 'tapLockRef', 'frontRef',
+  'slotClips', 'setSlotClips', 'frontSlot', 'setFrontSlot', 'heroClip', 'setHeroClip', 'heroLines', 'PET_CLIPS',
+  'petRoute', 'canBridge', 'initHeroX', 'stateRef', 'dragRef', 'showTip', 'fontManager', 'pointerGlow', 'homeAnchor',
+  'skinStyle', 'uiStyle', 'layerDispose', 'activeTeardown', 'currentCtx', 'hoverCell', 'setHoverCell', 'pinCell',
+  'setPinCell', 'todoInput', 'setTodoInput', 'promptInput', 'setPromptInput', 'defaultPrompts', 'fillComposer',
+  'cycleTheme', 'saveTodos', 'addTodo', 'addPrompt', 'pomoMode', 'setPomoMode', 'pomoLeft', 'setPomoLeft', 'pomoRun',
+  'setPomoRun', 'flashMsg', 'fmtSec', 'activeCell', 'heatInfo', 'tabItems', 'dowNames', 'mNames', 'lsRead', 'lsSave',
+  'K_TODO', 'K_PROMPT', 'pomoPct', 'hubMsg', 'setHubMsg', 'pulsePalette', 'rgbAccent', 'rgbFill', 'rgbText',
+  'rgbCyan', 'rgbHi', 'rgbIndigo', 'startMondayMs', 'endSundayMs', 'todayKey', 'todayDow', 'dayCounts',
+  'workspaceNames', 'rawSessions', 'rawWorkspaces', 'sessionsSvc', 'workspacesSvc', 'overrideKeys',
+  'VALID_COLOR_MODES', 'FAMILY_MARKERS', 'FONT_STACK', 'MONO_STACK', 'actualRect', 'configForms', 'container',
+  'normalizeLocale', 'observer', 'sanitizePrefs', 'addCheck', 'listeners', 'storageChannel', 'PLUGIN_ID', 'shiftedEl',
+  'slotIdx', 'clearanceAboveComposer', 'currentUrl', 'timestamps', 'resetShift', 'overrides', 'setFeedback',
+  'storage', 'relativeLuminance', 'candidate', 'wpActive', 'intensity', 'sessionCount', 'fileInputRef',
+  'disposeLayer', 'overlayOpacity', 'openMediaDb', 'stopped', 'showCorners', 'PROBE_KEY', 'findTheme', 'parseHex',
+  'revokeCurrent', 'basePct', 'sendActive', 'stopCanvas', 'readScheme', 'inspect', 'motionTiming', 'desiredShift',
+  'accentId', 'clampNum', 'ROOT_ATTR', 'ledger', 'timing', 'bridge', 'parsed', 'mkSeed', 'causticRoot', 'setRecord',
+  'flashes', 'originals', 'touched', 'updateFrame', 'hostNames', 'setMediaMsg', 'focused', 'sprites', 'importRef',
+  'restoreNow', 'setPrompts', 'ptrRoot', 'panelBg', 'addLayer', 'onLeave', 'listener', 'maxCount', 'apiNames',
+  'pixelSvg', 'prompts', 'cleanups', 'centerEl', 'teardown', 'SEED_KEYS', 'notify', 'drawFrame', 'baseAlpha',
+  'frameRect', 'hasResize', 'hostSaved', 'plugin', 'propNames', 'totalDays', 'showWings', 'showRails', 'setBridge',
+  'rawBottom', 'rawText', 'clipKey', 'showSub', 'service', 'MESSAGES', 'htmlLang', 'override', 'rimAlpha', 'wpRoot',
+  'record', 'lastDraw', 'pulses', 'mainRect', 'applyNow', 'clearAll', 'fallback', 'hostData', 'dayKey', 'lastMCol',
+  'usePrefs', 'curFront', 'clipName', 'feedback', 'compRect', 'actualTy', 'API_KEY', 'glyphs', 'resize', 'arcBase',
+  'targets', 'changed',
+  'wallpaperHooks', 'drawAbyssField', 'drawJelly', 'drawCodeWhale', 'launchWhale', 'spawnSplash', 'whaleBodyPath',
+  'wavePath', 'codeChars', 'moteCount', 'splashes', 'ripples', 'jellies', 'sonars', 'rgbDeep', 'rgbTeal', 'bodySpan',
+  'rowsHere', 'waterFade', 'tailWag', 'fadeEnv', 'headPt', 'tailPt', 'ptNext', 'isCore', 'arcPt', 'SERVICE_INJECT',
+  'writeHostConfig', 'readHostConfig', 'surfaceOpacity', 'probeOverrides', 'rawSpaceBelow', 'detectLocale',
+  'compositeRgb', 'clearElement', 'listRegistry', 'useMediaInfo', 'onFileChange', 'onClearMedia', 'onImportFile',
+  'createLedger', 'effectiveFg', 'watchScheme', 'clearGlobal', 'createStore', 'hasValidKey', 'realCatalog',
+  'createUi', 'heroDragged', 'makeFactory', 'findAccent', 'distToRect', 'themeLabel', 'instVx', 'applyLayer',
+  'mountSlots', 'wsNodes', 'mainArc', 'curPref', 'lightSeed', 'specAlpha', 'glowAlpha', 'wpOptions', 'showCrown',
+  'curActive', 'darkSeed', 'finCss', 'dowTxt', 'uVeil', 'outArc', 'topArc', 'btnEl', 'bodyEl', 'onExport', 'nowSec',
+  'nowMs', 'dayMs', 'restoreBtn', 'mediaInfo', 'composer', 'rafId', 'motes', 'isScene', 'baseY', 'baseA',
+  'useState', 'useEffect', 'useRef', 'getComposerGeo', 'getDiagnostics', 'getStats', 'getLang',
+  'setClock', 'setTodos', 'setTab', 'nowHM', 'isVideo', 'onKeyDown', 'onMql', 'onVis',
+]
+const SHORT_POOL = (() => {
+  const c = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  const list = []
+  for (let i = 0; i < c.length; i++) list.push('_' + c[i])
+  for (let i = 0; i < c.length; i++) list.push('$' + c[i])
+  for (let i = 0; i < 52; i++) list.push(c[i] + '$')
+  for (let i = 0; i < 52; i++) list.push(c[i] + '_')
+  for (const pfx of ['_a', '_b', '_c', '_d', '_e', '$a', '$b']) {
+    for (let i = 0; i < 52; i++) list.push(pfx + c[i])
+  }
+  return list
+})()
+const INTERNAL_SHORT_SET = new Set(INTERNAL_NAMES)
+
+function buildShortMap(code) {
+  const counts = new Map()
+  for (const m of code.matchAll(/\b[a-zA-Z_$][a-zA-Z0-9_$]*\b/g)) {
+    const w = m[0]
+    if (INTERNAL_SHORT_SET.has(w)) counts.set(w, (counts.get(w) || 0) + 1)
+  }
+  const ordered = INTERNAL_NAMES.slice().sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0))
+  return Object.fromEntries(ordered.map((name, i) => [name, SHORT_POOL[i]]))
 }
 
 function shortenInternals(code) {
+  const shortMap = buildShortMap(code)
   let out = ''
   let i = 0
   const n = code.length
@@ -649,8 +479,8 @@ function shortenInternals(code) {
       const prevCh = out[out.length - 1]
       const nextCh = code[j]
       const isObjKey = nextCh === ':' && (prevCh === '{' || prevCh === ',')
-      if (prevCh !== '.' && !isObjKey && Object.prototype.hasOwnProperty.call(INTERNAL_SHORT, word)) {
-        out += INTERNAL_SHORT[word]
+      if (prevCh !== '.' && !isObjKey && Object.prototype.hasOwnProperty.call(shortMap, word)) {
+        out += shortMap[word]
       } else {
         out += word
       }

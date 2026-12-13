@@ -27,6 +27,7 @@ function createUi(deps) {
   const getStats = deps.getStats
   const getComposerGeo = deps.getComposerGeo
   const getLang = deps.getLang
+  const triggerWhale = deps.triggerWhale
 
   function usePrefs() {
     const [prefs, setPrefs] = useState(store.get())
@@ -206,7 +207,8 @@ function createUi(deps) {
     const fileInputRef = useRef(null)
     const [mediaMsg, setMediaMsg] = useState('')
 
-    const wpOptions = opts(t, ['none', 'wpNone'], ['liquid-sapphire', 'wpLiquid'], ['matrix-mist', 'wpMatrix'], ['aurora', 'wpAurora'], ['starfield', 'wpStarfield'], ['frost-caustic', 'wpFrost'], ['custom', 'wpCustom'])
+    const wpOptions = opts(t, ['none', 'wpNone'], ['liquid-sapphire', 'wpLiquid'], ['frost-caustic', 'wpFrost'], ['aurora', 'wpAurora'], ['starfield', 'wpStarfield'], ['matrix-mist', 'wpMatrix'], ['custom', 'wpCustom'])
+    const isScene = prefs.wallpaper !== 'none' && prefs.wallpaper !== 'custom'
 
     const onFileChange = (event) => {
       const file = event && event.target && event.target.files && event.target.files[0]
@@ -230,6 +232,8 @@ function createUi(deps) {
       'group',
       gt(t('sectionWallpaper')),
       h(SegmentGroup, { options: wpOptions, value: prefs.wallpaper, onChange: (id) => setPrefs({ wallpaper: id }) }),
+      isScene ? sw(prefs, setPrefs, t, 'toggleWhaleBreach', 'whaleBreach') : null,
+      isScene && prefs.motion === 'full' ? d('btn-row', b('btn btn-primary', () => triggerWhale && triggerWhale(), t(prefs.wallpaper === 'frost-caustic' ? 'btnBreach' : 'btnWhaleBreach'))) : null,
       prefs.wallpaper === 'custom'
         ? d(
             'btn-row',
@@ -330,10 +334,9 @@ function createUi(deps) {
     const themeLabel = theme.label[lang] || theme.label.zh
 
     if (prefs.dashboardCollapsed) {
-      const cr = geo.centerRect
       return h(
         'div',
-        { className: 'dss-ui dss-dash-mini-wrap', style: { left: (cr ? cr.x + 16 : 16) + 'px', top: Math.max(51, cr ? cr.y + 11 : 51) + 'px' } },
+        { className: 'dss-ui dss-dash-mini-wrap', 'data-dock': String(Boolean(prefs.dockVisible)) },
         b('dash-mini', () => setPrefs({ dashboardCollapsed: false }), h(GemIcon, { size: 14 }), pomoRun ? h('span', { className: 'dss-live-dot' }) : null, sn(pomoRun ? fmtSec(pomoLeft) : t('dashExpand')))
       )
     }
@@ -546,180 +549,78 @@ function createUi(deps) {
     )
   }
 
-  /** 高定蓝宝石光学雕花（点·线·面·光）：多色标棱镜色散 + 轻透羽翼晶膜 + 四芒星芒 + 破折星轨微弧（纯视觉，不挡交互）。 */
-  function OpticalOrnaments(props) {
-    const prefs = props.prefs
-    const geo = props.geo
-    if (!prefs.enabled || !prefs.ornaments || !geo) return null
-
-    const cr = geo.centerRect
-    const showWings = geo.hasComposer && geo.wingSpaceLeft >= 56 && geo.wingSpaceRight >= 56
-    const showCrown = geo.hasComposer && !geo.isEmptyHome && geo.composerTop >= 110
-    const showRails = Boolean(
-      geo.hasComposer && cr && cr.w >= 780 && geo.wingSpaceLeft >= 78 && geo.wingSpaceRight >= 78 && geo.composerTop >= 260
-    )
-    const showCorners = Boolean(cr && cr.w > 480 && cr.h > 420)
-    const wingY = Math.max(cr ? cr.y + 52 : 52, geo.composerTop - 108)
-    const railY = cr ? Math.max(cr.y + 88, Math.min(geo.composerTop - 306, cr.y + 132)) : 108
-    const focused = String(Boolean(geo.composerFocused))
-
-    const OH = 'var(--o-hi)'
-    const O1 = 'var(--o-c1)'
-    const O2 = 'var(--o-c2)'
-    const O3 = 'var(--o-c3)'
-    const st = (o, a, c) => h('stop', { offset: o, stopColor: c || 'currentColor', stopOpacity: a })
-    const lg = (id, x1, y1, x2, y2, stops) =>
-      h('linearGradient', { id, x1, y1, x2, y2 }, stops.map((s, i) => h('stop', { key: i, offset: s[0], stopOpacity: s[1], stopColor: s[2] })))
-    const pg = (points, fo, sw, so, fc) =>
-      h('polygon', { points, fill: fc || O1, fillOpacity: fo, stroke: OH, strokeWidth: sw, strokeOpacity: so })
-    const dot = (cx, cy, r, fo, fc, cls, k) => h('circle', { key: k, cx, cy, r, fill: fc || OH, fillOpacity: fo, className: cls })
-    const pt = (dStr, stroke, sw, cls, extra) => h('path', Object.assign({ d: dStr, stroke, strokeWidth: sw, strokeLinecap: 'round', className: cls }, extra))
-    const veil = (dStr, fill, fo) => h('path', { d: dStr, fill, fillOpacity: fo || '1' })
-    const star = (cx, cy, r, fo, cls) =>
-      h('path', {
-        d:
-          'M' + cx + ' ' + (cy - r) +
-          ' Q' + cx + ' ' + cy + ' ' + (cx + r) + ' ' + cy +
-          ' Q' + cx + ' ' + cy + ' ' + cx + ' ' + (cy + r) +
-          ' Q' + cx + ' ' + cy + ' ' + (cx - r) + ' ' + cy +
-          ' Q' + cx + ' ' + cy + ' ' + cx + ' ' + (cy - r) + 'Z',
-        fill: OH,
-        fillOpacity: fo,
-        stroke: O1,
-        strokeWidth: r > 6 ? '0.45' : '0.3',
-        strokeOpacity: '0.55',
-        className: cls,
+  // 深海折光。侧光以输入框边缘为原点，下沿只留一层贴边的反光。
+  function OpticalOrnaments({ prefs, geo }) {
+    const ref = useRef(null)
+    const ready = prefs.enabled && prefs.ornaments && geo && geo.hasComposer
+    useEffect(() => {
+      const el = ref.current
+      if (!el || !ready || prefs.motion !== 'full') return
+      let timer
+      const off = watchComposer(el.ownerDocument, (card, send) => {
+        if (!send && el.dataset.beat === 'send') return
+        el.dataset.beat = send ? 'send' : 'type'
+        clearTimeout(timer)
+        timer = setTimeout(() => delete el.dataset.beat, send ? 1400 : 850)
       })
+      return () => {
+        clearTimeout(timer)
+        delete el.dataset.beat
+        off()
+      }
+    }, [ready, prefs.motion])
+    if (!ready) return null
+    const cr = geo.centerRect
+    const w = geo.composerWidth, ht = geo.composerHeight
+    const home = geo.isEmptyHome
+    const room = geo.below
+    const deep = home && w >= 300 && room >= 86
+    const ice = 'var(--o-hi)', blue = 'currentColor', lilac = 'var(--o-c3)'
+    const svg = (name, x, y, width, height, viewBox, ...k) => h('svg', {
+      className: 'dss-' + name, style: { left: x, top: y }, width, height, viewBox, fill: 'none', preserveAspectRatio: 'none',
+    }, ...k)
+    const g = (transform, ...k) => h('g', { transform }, ...k)
+    const line = (d, opacity = .5, stroke = blue, strokeWidth = .8, extra) =>
+      h('path', Object.assign({ d, opacity, stroke, strokeWidth }, extra))
+    const face = (d, fill, opacity = 1) => h('path', { d, fill, opacity })
+    const grad = (id, x2, y2, ...stops) => h('linearGradient', { id, x2, y2 },
+      ...stops.map(([offset, stopColor, stopOpacity]) => h('stop', { offset, stopColor, stopOpacity })))
+    const silk = 'url(#dss-silk)'
+    const defs = h('defs', null,
+      h('radialGradient', { id: 'dss-aura' }, h('stop', { stopColor: blue, stopOpacity: .28 }),
+        h('stop', { offset: 1, stopColor: blue, stopOpacity: 0 })),
+      grad('dss-silk', 1, 0, [0, blue, 0], [.25, blue, .4], [.43, lilac, .55], [.6, ice, .95], [.74, blue, .63], [1, blue, 0]))
 
-    // 对话框双肩高定蓝宝石流线翼（120×224：外侧 2px 悬空不吃圆角，多色标色散 + 轻透羽翼晶膜 + 破折星轨 + 主副四芒星芒）
-    const renderWingSvg = (flip) => {
-      const sfx = flip ? 'r' : 'l'
-      const gUp = 'dss-wu-' + sfx
-      const gOut = 'dss-wo-' + sfx
-      const gVeil = 'dss-wv-' + sfx
-      const gHalo = 'dss-wh-' + sfx
-      const uUp = 'url(#' + gUp + ')'
-      const uOut = 'url(#' + gOut + ')'
-      const uVeil = 'url(#' + gVeil + ')'
-      const mainArc = 'M110 122 C100 94 78 78 70 50 C63 29 73 12 88 3'
-      const outArc = 'M108 142 C84 143 60 138 36 127 C22 121 12 115 4 109'
-      const dust = [
-        [34, 50, 1.5, 0.82, OH, 'dss-star-twinkle-2'],
-        [76, 21, 1.25, 0.68, O1],
-        [16, 114, 1.2, 0.62, OH],
-        [56, 78, 1, 0.52, O3, 'dss-star-twinkle'],
-        [92, 175, 1.1, 0.55, O1],
-        [42, 165, 0.9, 0.48, O3],
-        [20, 27, 0.95, 0.54, OH],
-      ]
-      return h(
-        'svg',
-        { width: 120, height: 224, viewBox: '0 0 120 224', fill: 'none', style: flip ? { transform: 'scaleX(-1)' } : null, 'aria-hidden': 'true' },
-        h(
-          'defs',
-          null,
-          lg(gUp, '0.92', '0.86', '0.18', '0.04', [['0%', '0.96', OH], ['26%', '0.86', O1], ['58%', '0.58', O2], ['84%', '0.24', O3], ['100%', '0', O3]]),
-          lg(gOut, '1', '0.52', '0.02', '0.44', [['0%', '0.9', OH], ['32%', '0.72', O1], ['68%', '0.32', O3], ['100%', '0', O3]]),
-          lg(gVeil, '0.95', '0.72', '0.14', '0.08', [['0%', '0.22', O1], ['46%', '0.11', O2], ['100%', '0', O3]]),
-          h('radialGradient', { id: gHalo, cx: '0.5', cy: '0.5', r: '0.5' }, st('0%', '0.78', OH), st('36%', '0.38', O1), st('74%', '0.11', O3), st('100%', '0', O3))
-        ),
-        veil('M110 122 C100 94 78 78 70 50 C64 31 74 14 88 4 C71 23 59 45 61 68 C64 90 85 106 110 122Z', uVeil, '0.95'),
-        veil('M108 142 C84 143 60 138 36 127 C22 121 12 115 4 109 C25 126 50 139 76 147 C90 151 101 148 108 142Z', uVeil, '0.82'),
-        veil('M93 93 C70 86 50 72 34 50 C23 36 18 24 12 14 C27 36 42 57 60 75 C72 87 83 92 93 93Z', uVeil, '0.68'),
-        pt('M116 104 C110 112 108 126 108 150 C108 172 110 185 116 196', uUp, '1.2'),
-        pt(mainArc, uUp, '1.18'),
-        pt('M106 119 C94 94 72 79 64 52 C57 32 66 15 80 6', uUp, '0.52', null, { strokeOpacity: '0.74' }),
-        pt('M93 93 C70 86 50 72 34 50 C23 36 18 24 12 14', uUp, '0.9'),
-        pt(outArc, uOut, '0.95'),
-        pt('M72 140 C54 150 38 164 25 182 M109 168 C94 176 79 189 66 208', uOut, '0.76'),
-        pt('M110 106.5 A15.5 15.5 0 0 0 110 137.5', O1, '0.68', null, { strokeDasharray: '3 3.5', strokeOpacity: '0.72' }),
-        pt(mainArc, OH, '1.5', 'dss-filigree-pulse'),
-        pt(outArc, O1, '1.25', 'dss-filigree-pulse dss-pulse-2'),
-        dot('110', '122', '14', '0.88', 'url(#' + gHalo + ')'),
-        pg('110,113.5 115.6,122 110,130.5 104.4,122', '0.26', '1.1', '0.94'),
-        pg('110,117.2 113,122 110,126.8 107,122', '0.46', '0.7', '0.98', OH),
-        star(110, 122, 8.6, '0.96', 'dss-star-twinkle'),
-        pg('70,45.5 73.4,50 70,54.5 66.6,50', '0.2', '0.82', '0.8'),
-        star(70, 50, 5.2, '0.88', 'dss-star-twinkle-2'),
-        pg('36,123.6 39,127 36,130.4 33,127', '0.18', '0.76', '0.7'),
-        dust.map((p, i) => dot(p[0], p[1], p[2], p[3], p[4], p[5], i))
-      )
+    // 两束光分别掠过左上沿与右下沿，刻意错开入射角、焦点与长度。
+    const ray = (d, slow) => line(d, 0, ice, 1.1, { pathLength: 100, className: 'dss-filigree-pulse' + (slow ? ' dss-pulse-2' : '') })
+    const spill = (right, space) => {
+      const width = M_N(space - 4, right ? 122 : 156)
+      if (width < 48) return null
+      const d = right ? 'M0 75C34 74 62 65 122 21' : 'M-156 -79C-106 -21 -80 -6 0 14'
+      const y = deep ? -91 : -10
+      return svg('wing', right ? w : -width, y, width, ht - y, (right ? '0 ' : '-156 ') + y + (right ? ' 122 ' : ' 156 ') + (ht - y),
+        h('g', { className: 'dss-facet-rail' },
+          face(d + (right ? 'Q53 84 0 75' : 'Q-83 6 -156 -79'), silk, .15),
+          line(d, .67, silk, .95), ray(d, right),
+          right ? line('M13 80Q68 73 110 94M30 72Q63 67 80 55', .36, silk) :
+            line('M-127 -18Q-77 -18 0 20M-89 -23Q-49 10 -9 11', .38, silk)))
     }
 
-    // 对话页输入框上沿左肩：色散双丝延展带 + 晶膜 + 四芒星芒（240×28）
-    const renderCrownSvg = () => {
-      const topArc = 'M4 23 C28 10 66 11 122 15 C168 18 206 16 236 14'
-      return h(
-        'svg',
-        { width: 240, height: 28, viewBox: '0 0 240 28', fill: 'none', 'aria-hidden': 'true' },
-        h(
-          'defs',
-          null,
-          lg('dss-gc-fade', '0', '0', '1', '0', [['0%', '0.94', OH], ['26%', '0.8', O1], ['62%', '0.4', O2], ['88%', '0.16', O3], ['100%', '0', O3]]),
-          lg('dss-gc-v', '0', '0', '1', '0', [['0%', '0.2', O1], ['55%', '0.08', O2], ['100%', '0', O3]])
-        ),
-        veil('M4 23 C28 10 66 11 122 15 C168 18 206 16 236 14 C194 20 144 22 92 20 C54 19 26 21 4 23Z', 'url(#dss-gc-v)', '0.9'),
-        pt(topArc, 'url(#dss-gc-fade)', '1.12'),
-        pt(topArc, OH, '1.4', 'dss-filigree-pulse'),
-        pt('M18 23 C54 18 96 6 154 11 C188 14 214 16 234 16', 'url(#dss-gc-fade)', '0.78'),
-        pg('30,11 35,15.5 30,20 25,15.5', '0.28', '0.95', '0.92'),
-        star(30, 15.5, 6.2, '0.92', 'dss-star-twinkle'),
-        pg('96,9 99,12 96,15 93,12', '0.2', '0.75', '0.72'),
-        dot('154', '11', '1.25', '0.62', O1, 'dss-star-twinkle-2'),
-        dot('198', '15', '0.95', '0.46', O3)
-      )
-    }
-
-    // 宽屏主画布左右边缘：色散纵贯流线 + 轻盈长羽晶膜 + 四芒星芒（96×276）
-    const renderRailSvg = (flip) => {
-      const sfx = flip ? 'r' : 'l'
-      const gid = 'dss-gr-' + sfx
-      const gvl = 'dss-gv-' + sfx
-      const gUrl = 'url(#' + gid + ')'
-      return h(
-        'svg',
-        { width: 96, height: 276, viewBox: '0 0 96 276', fill: 'none', style: flip ? { transform: 'scaleX(-1)' } : null, 'aria-hidden': 'true' },
-        h(
-          'defs',
-          null,
-          lg(gid, '0', '0', '0', '1', [['0%', '0', O3], ['24%', '0.52', O1], ['54%', '0.72', OH], ['78%', '0.46', O2], ['100%', '0', O3]]),
-          lg(gvl, '0', '0', '0', '1', [['0%', '0', O3], ['48%', '0.16', O1], ['100%', '0', O3]])
-        ),
-        veil('M20 10 C38 58 14 108 32 160 C44 198 64 232 84 266 C56 226 32 188 22 146 C14 108 26 60 20 10Z', 'url(#' + gvl + ')', '0.88'),
-        pt('M20 10 C38 58 14 108 32 160 C44 198 64 232 84 266', gUrl, '1.05'),
-        pt('M32 24 C17 78 46 126 28 184 C20 212 24 238 34 264', gUrl, '0.78'),
-        pt('M28 140 C48 146 66 161 82 182', gUrl, '0.74'),
-        pg('29,134 33.4,140.5 29,147 24.6,140.5', '0.24', '0.88', '0.82'),
-        star(29, 140.5, 5.8, '0.88', 'dss-star-twinkle-2'),
-        dot('58', '160', '1.2', '0.62', O1),
-        dot('24', '70', '1.1', '0.56', OH, 'dss-star-twinkle'),
-        dot('44', '214', '1', '0.48', O3)
-      )
-    }
-
-    const renderCornerSvg = (deg) =>
-      h(
-        'svg',
-        { width: 22, height: 22, viewBox: '0 0 22 22', fill: 'none', style: deg ? { transform: 'rotate(' + deg + 'deg)' } : null, 'aria-hidden': 'true' },
-        pt('M2 16 L2 6 Q2 2 6 2 L16 2', 'currentColor', '1'),
-        dot('6', '6', '1.2', '0.55', 'currentColor')
-      )
-
-    const box = (cls, x, y, kid, side) =>
-      h('div', Object.assign({ className: 'dss-' + cls, style: { left: x + 'px', top: y + 'px' } }, side ? { 'data-side': side, 'data-focused': focused } : cls === 'crown' ? { 'data-focused': focused } : null), kid)
-
-    return h(
-      'div',
-      { className: 'dss-ui dss-ornament-layer' },
-      showRails ? box('facet-rail', cr.x + 8, railY, renderRailSvg(false), 'left') : null,
-      showRails ? box('facet-rail', cr.x + cr.w - 104, railY, renderRailSvg(true), 'right') : null,
-      showCrown ? box('crown', geo.composerLeft + 10, geo.composerTop - 24, renderCrownSvg()) : null,
-      showWings ? box('wing', Math.max(cr ? cr.x + 2 : 2, geo.composerLeft - 118), wingY, renderWingSvg(false), 'left') : null,
-      showWings ? box('wing', geo.composerRight - 2, wingY, renderWingSvg(true), 'right') : null,
-      showCorners && geo.isEmptyHome && !(prefs.dashboard && prefs.dashboardCollapsed) ? box('frame-corner', cr.x + 18, cr.y + 18, renderCornerSvg(0)) : null,
-      showCorners ? box('frame-corner', cr.x + 18, cr.y + cr.h - 40, renderCornerSvg(-90)) : null,
-      showCorners ? box('frame-corner', cr.x + cr.w - 40, cr.y + 52, renderCornerSvg(90)) : null
-    )
+    const corner = (x, y, r) => svg('frame-corner', cr.x + x, cr.y + y, 22, 22, null,
+      g('rotate(' + r + ' 11 11)', line('M2 16V6Q2 2 6 2H16')))
+    const corners = cr && cr.w > 480 && cr.h > 420
+    return h('div', { className: 'dss-ui dss-ornament-layer', ref, 'aria-hidden': true,
+      'data-focused': geo.composerFocused,
+      style: { left: geo.composerLeft, top: geo.composerTop, width: w, height: ht } },
+      svg('light', 0, 0, 0, 0, null, defs),
+      spill(false, geo.wingSpaceLeft), spill(true, geo.wingSpaceRight),
+      deep ? svg('underlight', 0, ht, w, 18, '-356 0 712 18',
+        h('ellipse', { cx: -49, cy: 0, rx: 288, ry: 18, fill: 'url(#dss-aura)', opacity: .51 }),
+        line('M-320 1Q-196 22 -21 3M32 7Q145 -2 237 8', .44, silk, .72),
+        line('M-96 5Q85 15 318 1', .31, silk, .65)) :
+        svg('crown', 0, -6, w, 6, '0 0 712 6', line('M24 6Q128 1 386 6', .47, silk)),
+      corners && home ? corner(18, 18, 0) : null,
+      corners ? corner(18, cr.h - 40, -90) : null, corners ? corner(cr.w - 40, 52, 90) : null)
   }
 
   /** 输入框上沿联动主角（运行时动态桥接本机 dsh-pet 透明动作，未安装自动降级蓝宝石鲸）+ 两只蓝宝石贴身跟宠。 */
@@ -993,22 +894,22 @@ function createUi(deps) {
           applyTransform(i, p, nowSec, b.bridged)
         }
 
-        if (typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(step)
+        rafId = rAF(step)
       }
 
       const onVis = () => {
-        if (!stopped && typeof document !== 'undefined' && !document.hidden && !rafId && typeof requestAnimationFrame === 'function') {
+        if (!stopped && typeof document !== 'undefined' && !document.hidden && !rafId) {
           lastTs = 0
-          rafId = requestAnimationFrame(step)
+          rafId = rAF(step)
         }
       }
 
-      if (typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(step)
-      if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', onVis)
+      rafId = rAF(step)
+      onEv(typeof document !== 'undefined' ? document : null, 'visibilitychange', onVis)
       return () => {
         stopped = true
-        if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId)
-        if (typeof document !== 'undefined' && document.removeEventListener) document.removeEventListener('visibilitychange', onVis)
+        cAF(rafId)
+        onEv(typeof document !== 'undefined' ? document : null, 'visibilitychange', onVis, 1)
       }
     }, [active])
 
@@ -1298,23 +1199,33 @@ function createUi(deps) {
     useEffect(() => {
       const update = () => {
         const next = getComposerGeo()
-        setGeo((prev) =>
-          'hasComposer isEmptyHome centerX dashBottom dashMaxHeight composerLeft composerWidth composerTop composerFocused companionsLeft companionsTop'
+        setGeo((prev) => {
+          const same = 'hasComposer isEmptyHome centerX dashBottom dashMaxHeight composerLeft composerWidth composerTop composerHeight wingSpaceLeft wingSpaceRight below composerFocused companionsLeft companionsTop'
             .split(' ')
             .every((k) => prev[k] === next[k])
-            ? prev
-            : next
-        )
+          const a = prev.centerRect
+          const b = next.centerRect
+          const sameCr = a === b || (a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h)
+          return same && sameCr ? prev : next
+        })
       }
       update()
       const timer = setInterval(update, 500)
       const win = typeof window !== 'undefined' ? window : null
-      if (win && typeof win.addEventListener === 'function') win.addEventListener('resize', update)
+      const card = win && qs(win.document, '[data-composer-card]')
+      const ro = card && win.ResizeObserver && new win.ResizeObserver(update)
+      if (ro) ro.observe(card)
+      onEv(win, 'resize', update)
+      onEv(win, 'focusin', update)
+      onEv(win, 'focusout', update)
       return () => {
+        if (ro) ro.disconnect()
+        onEv(win, 'focusin', update, 1)
+        onEv(win, 'focusout', update, 1)
         clearInterval(timer)
-        if (win && typeof win.removeEventListener === 'function') win.removeEventListener('resize', update)
+        onEv(win, 'resize', update, 1)
       }
-    }, [prefs.enabled, prefs.dashboard, prefs.dashboardCollapsed])
+    }, [prefs.enabled, prefs.dashboard, prefs.dashboardCollapsed, geo.hasComposer, geo.isEmptyHome])
 
     const tabs = opts(t, ['appearance', 'tabAppearance'], ['craft', 'tabCraft'], ['ambient', 'tabAmbient'], ['widgets', 'tabWidgets'], ['system', 'tabSystem'])
 

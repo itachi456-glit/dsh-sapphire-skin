@@ -33,10 +33,16 @@ test('悬浮工作台、空会话首页蓝宝石仪表盘（126 格热力图）�
     assert.equal(typeof petBtns[0].props.onPointerMove, 'function', '像素伴侣应绑定限位拖动事件')
     assert.equal(typeof petBtns[0].props.onPointerUp, 'function', '像素伴侣应绑定松手重力下落事件')
     const wings = findNodes(collapsedTree, (n) => n.props.className === 'dss-wing')
-    assert.equal(wings.length, 2, '应渲染对话框左右蓝宝石光学双翼')
-    assert.ok(findNodes(collapsedTree, (n) => n.props.className === 'dss-star-twinkle').length >= 2, '双翼应包含主四芒星芒呼吸焦点')
-    assert.ok(findNodes(collapsedTree, (n) => String(n.props.className || '').includes('dss-pulse-2')).length >= 2, '双翼应包含双轨错频流光脉冲')
-    assert.ok(findNodes(collapsedTree, (n) => n.props.strokeDasharray === '3 3.5').length >= 2, '双翼核心周围应包含精密破折星轨微弧')
+    assert.equal(wings.length, 2, '输入框两侧应保留折光')
+    const rays = findNodes(wings, (n) => String(n.props.className || '').includes('dss-filigree-pulse'))
+    assert.equal(rays.length, 2)
+    assert.notEqual(rays[0].props.d, rays[1].props.d, '两侧光路不应简单镜像')
+    const layer = findNodes(collapsedTree, (n) => n.props.className === 'dss-ui dss-ornament-layer')[0]
+    assert.equal(layer.props['aria-hidden'], true)
+    assert.equal(findNodes(layer, (n) => ['dss-crystal', 'dss-heart', 'dss-star-twinkle', 'dss-orbit'].includes(n.props.className)).length, 0, '不应再渲染悬浮宝石、星芒或轨道')
+    const underlight = findNodes(layer, (n) => n.props.className === 'dss-underlight')[0]
+    assert.equal(underlight.props.style.top, host.parts.composer.rect.height)
+    assert.ok(underlight.props.height <= 18, '仅保留紧贴输入框下沿的微光')
     assert.equal(findNodes(collapsedTree, (n) => n.props.className === 'dss-frame-corner').length, 3, '应渲染主画布光学取景角标')
 
     // 连续多次重渲染：验证绝不出现状态震荡闪烁，且概览卡底边严格在输入框上方 >= 58px、像素伴侣紧贴输入框上沿
@@ -51,14 +57,16 @@ test('悬浮工作台、空会话首页蓝宝石仪表盘（126 格热力图）�
       assert.equal(parseInt(comp.props.style.top, 10), composerTop - 102, '联动主角与贴身双宠必须精准贴合输入框真实上沿')
     }
 
-    // 收起首页概览卡后：「展开概览」应移至主画布左上角（与右上角按钮齐平，不遮挡居中标题），且隐藏左上角取景角标避让
+    // 收起首页概览卡后：「展开概览」应停靠在右上角工具栏蓝宝石按钮左侧（不依赖主列左边界、绝不漂移到左上角遮挡侧栏 Logo）
     host.window.__dshSapphireSkin.setPrefs({ dashboardCollapsed: true })
     const miniTree = renderTree({ type: studioSlot.component, props: {} })
     const miniWrap = findNodes(miniTree, (n) => String(n.props.className || '').includes('dss-dash-mini-wrap'))[0]
-    assert.ok(miniWrap, '收起概览后应渲染左上角 dss-dash-mini-wrap')
-    assert.equal(parseInt(miniWrap.props.style.left, 10), host.parts.main.rect.x + 16)
-    assert.equal(parseInt(miniWrap.props.style.top, 10), 51)
-    assert.equal(findNodes(miniTree, (n) => n.props.className === 'dss-frame-corner').length, 2, '收起概览时应避让左上角取景角标')
+    assert.ok(miniWrap, '收起概览后应渲染右上角停靠的 dss-dash-mini-wrap')
+    assert.equal(miniWrap.props['data-dock'], 'true')
+    assert.equal(miniWrap.props.style, undefined, '不应再写死内联 left 定位，避免漂移到左上角')
+    const uiStyleText = host.document.getElementById('dsh-sapphire-skin-ui-style').textContent
+    assert.ok(uiStyleText.includes('.dss-dash-mini-wrap{position:fixed;top:51px;right:calc(var(--dss-right-offset,14px) + 110px)') || uiStyleText.includes('.dss-dash-mini-wrap { position: fixed; top: 51px; right: calc(var(--dss-right-offset, 14px) + 110px)'), '展开概览应固定在右上角蓝宝石按钮左侧')
+    assert.equal(findNodes(miniTree, (n) => n.props.className === 'dss-frame-corner').length, 3, '展开概览移至右上角后保留 3 个主画布取景角标')
     host.window.__dshSapphireSkin.setPrefs({ dashboardCollapsed: false })
 
     // 展开态：5 标签控制面板 + 4 套蓝宝石主题 + 5 档强调色
@@ -69,13 +77,13 @@ test('悬浮工作台、空会话首页蓝宝石仪表盘（126 格热力图）�
     assert.equal(findNodes(expandedTree, (n) => n.props.className === 'dss-theme-card').length, 4)
     assert.equal(findNodes(expandedTree, (n) => n.props.className === 'dss-accent-chip').length, 5)
 
-    // 当输入框沉到底部（处于活跃对话页而非空会话首页）时，自动隐藏首页仪表盘，渲染输入框上沿左肩蓝宝石冠饰与画布双侧晶面浮雕，像素伴侣继续紧贴输入框
+    // 当输入框沉到底部（处于活跃对话页而非空会话首页）时，自动隐藏首页仪表盘，渲染输入框上沿及两侧折光，像素伴侣继续紧贴输入框
     host.parts.composer.rect = { x: 419, y: 690, width: 712, height: 116 }
     const chatTree = renderTree({ type: studioSlot.component, props: {} })
     assert.equal(findNodes(chatTree, (n) => n.props.className === 'dss-dash').length, 0)
     assert.equal(findNodes(chatTree, (n) => n.props.className === 'dss-sprite-btn').length, 3)
-    assert.equal(findNodes(chatTree, (n) => n.props.className === 'dss-crown').length, 1, '对话页应渲染输入框上沿左肩蓝宝石切面冠饰')
-    assert.equal(findNodes(chatTree, (n) => n.props.className === 'dss-facet-rail').length, 2, '宽屏应渲染对话框上方主画布左右蓝宝石晶面浮雕')
+    assert.equal(findNodes(chatTree, (n) => n.props.className === 'dss-crown').length, 1, '对话页应渲染输入框上沿微光')
+    assert.equal(findNodes(chatTree, (n) => n.props.className === 'dss-facet-rail').length, 2, '宽屏应渲染输入框两侧折光')
     assert.equal(findNodes(chatTree, (n) => n.props.className === 'dss-frame-corner').length, 2, '对话页应隐藏左上角标避免贴近会话标题')
 
     // 原生设置页渲染

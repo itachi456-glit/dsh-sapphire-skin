@@ -66,6 +66,7 @@ const DEFAULT_PREFS = {
   motion: 'full',
   font: true,
   wallpaper: 'liquid-sapphire',
+  whaleBreach: true,
   wallpaperBlur: 12,
   wallpaperBrightness: 0.86,
   wallpaperScrim: 0.58,
@@ -86,8 +87,15 @@ const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v)
 const M_X = Math.max
 const M_N = Math.min
 const M_R = Math.round
+const M_S = Math.sin
+const M_A = Math.abs
+const M_F = Math.floor
+const M_D = Math.random
 const isArr = Array.isArray
 const oKeys = Object.keys
 const sp = (el, k, v) => el && el.style && isFn(el.style.setProperty) && el.style.setProperty(k, v)
 const rp = (el, k) => el && el.style && isFn(el.style.removeProperty) && el.style.removeProperty(k)
 const qs = (p, s) => (p && isFn(p.querySelector) ? p.querySelector(s) : null)
+const rAF = (f) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(f) : 0)
+const cAF = (id) => id && typeof cancelAnimationFrame === 'function' && cancelAnimationFrame(id)
+const onEv = (t, n, f, rm, o) => t && isFn(t[rm ? 'removeEventListener' : 'addEventListener']) && t[rm ? 'removeEventListener' : 'addEventListener'](n, f, o)

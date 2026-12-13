@@ -143,9 +143,18 @@ function createHomeLayoutAnchor(doc) {
       const actualRect = composer.getBoundingClientRect()
       const centerEl = qs(doc, '[data-dsh-center-col]')
       const cr = centerEl && typeof centerEl.getBoundingClientRect === 'function' ? centerEl.getBoundingClientRect() : null
-      const centerRect = cr ? { x: Math.round(cr.left), y: Math.round(cr.top), w: Math.round(cr.width), h: Math.round(cr.height) } : null
-      const wingSpaceLeft = cr ? Math.round(actualRect.left - cr.left) : Math.round(actualRect.left)
-      const wingSpaceRight = cr ? Math.round(cr.right - actualRect.right) : Math.round(((win && win.innerWidth) || 1280) - actualRect.right)
+      const sbEl = qs(doc, '[data-sidebar-scrollport]')
+      const sb = sbEl && typeof sbEl.getBoundingClientRect === 'function' ? sbEl.getBoundingClientRect() : null
+      const sbRight = sb && sb.width > 0 && sb.right < actualRect.left + 40 ? Math.round(sb.right) : 0
+      const vw = (win && win.innerWidth) || 1280
+      const leftEdge = cr ? Math.max(Math.round(cr.left), sbRight) : sbRight
+      const centerRect = cr
+        ? { x: leftEdge, y: Math.round(cr.top), w: Math.max(0, Math.round(cr.right) - leftEdge), h: Math.round(cr.height) }
+        : sbRight > 0
+          ? { x: sbRight, y: 0, w: Math.max(0, vw - sbRight), h: vh }
+          : null
+      const wingSpaceLeft = centerRect ? Math.round(actualRect.left - centerRect.x) : Math.round(actualRect.left)
+      const wingSpaceRight = cr ? Math.round(cr.right - actualRect.right) : Math.round(vw - actualRect.right)
       let composerFocused = false
       try {
         const ae = doc.activeElement
@@ -166,6 +175,7 @@ function createHomeLayoutAnchor(doc) {
         composerWidth: Math.round(actualRect.width),
         composerTop: Math.round(actualRect.top),
         composerHeight: Math.round(actualRect.height),
+        below: M_F(M_N(vh, cr ? cr.bottom : vh) - actualRect.bottom),
         wingSpaceLeft,
         wingSpaceRight,
         composerFocused,
@@ -254,6 +264,7 @@ function makeFactory() {
           getStats: deps.getStats,
           getComposerGeo: deps.getComposerGeo,
           getLang: deps.getLang,
+          triggerWhale: deps.triggerWhale,
         })
       } catch (err) {
         warn('createUi failed:', describeError(err))
@@ -361,6 +372,15 @@ function makeFactory() {
       const root = doc && doc.documentElement
 
       let wallpaperDispose = null
+      let sceneKey
+      const wallpaperHooks = { triggerWhale: null }
+      const triggerWhale = () => {
+        if (isFn(wallpaperHooks.triggerWhale)) {
+          wallpaperHooks.triggerWhale()
+          return true
+        }
+        return false
+      }
       let scheme = doc ? readScheme(doc) : 'dark'
       let reducedMotion = false
       try {
@@ -474,14 +494,16 @@ function makeFactory() {
           skinStyle.set(buildSkinCss({ theme, scheme: effectiveScheme, prefs, reducedMotion }))
         }
 
-        if (wallpaperDispose) {
-          wallpaperDispose()
+        const animated = !reducedMotion && prefs.motion === 'full'
+        const key = [prefs.wallpaper, prefs.theme, prefs.accent, effectiveScheme, animated, prefs.whaleBreach].join('/')
+        if (!wpActive || prefs.wallpaper === 'custom' || !wallpaperDispose || sceneKey !== key) {
+          if (wallpaperDispose) wallpaperDispose()
           wallpaperDispose = null
-        }
-        if (doc && wpActive) {
-          const seed = resolveSeed(theme, effectiveScheme, prefs.accent)
-          const animated = !reducedMotion && prefs.motion === 'full'
-          wallpaperDispose = mountWallpaper(doc, prefs.wallpaper, media.getInfo(), seed, effectiveScheme === 'dark', animated)
+          sceneKey = key
+          if (doc && wpActive) {
+            const seed = resolveSeed(theme, effectiveScheme, prefs.accent)
+            wallpaperDispose = mountWallpaper(doc, prefs.wallpaper, media.getInfo(), seed, effectiveScheme === 'dark', animated, prefs.whaleBreach, wallpaperHooks)
+          }
         }
 
         if (fontManager) fontManager.setEnabled(Boolean(prefs.font))
@@ -509,7 +531,7 @@ function makeFactory() {
         ledger.add(watchRightOffset(doc, () => syncRightOffset(doc)))
       }
 
-      if (win && typeof win.addEventListener === 'function') {
+      if (win) {
         const onKeyDown = (event) => {
           if (!event || !event.altKey || !event.shiftKey) return
           if (String(event.key || '').toLowerCase() !== 's') return
@@ -517,8 +539,8 @@ function makeFactory() {
           const cur = store.get()
           store.set({ dockVisible: true, dockOpen: !cur.dockOpen })
         }
-        win.addEventListener('keydown', onKeyDown)
-        ledger.add(() => win.removeEventListener('keydown', onKeyDown))
+        onEv(win, 'keydown', onKeyDown)
+        ledger.add(() => onEv(win, 'keydown', onKeyDown, 1))
       }
 
       media.load().then(() => {
@@ -542,6 +564,7 @@ function makeFactory() {
             return homeAnchor.measure(Boolean(p.enabled && p.dashboard && !p.dashboardCollapsed))
           },
           getLang: () => detectLocale(ctx, doc),
+          triggerWhale,
         },
         ledger
       )
@@ -577,6 +600,8 @@ function makeFactory() {
           contrastRatio,
           resolveSeed,
           rerender,
+          triggerWhale,
+          oceanStats: () => wallpaperHooks.stats || null,
           report: () => win[PROBE_KEY],
         }
         ledger.add(() => {

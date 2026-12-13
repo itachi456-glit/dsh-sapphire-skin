@@ -93,18 +93,18 @@ function watchScheme(doc, onChange) {
 
   let mql = null
   const onMql = () => fire()
-  try {
-    if (typeof matchMedia === 'function') {
+  if (typeof matchMedia === 'function') {
+    try {
       mql = matchMedia('(prefers-color-scheme: dark)')
-      if (mql && typeof mql.addEventListener === 'function') mql.addEventListener('change', onMql)
+      onEv(mql, 'change', onMql)
+    } catch (err) {
+      mql = null
     }
-  } catch (err) {
-    mql = null
   }
 
   return () => {
     if (observer) observer.disconnect()
-    if (mql && typeof mql.removeEventListener === 'function') mql.removeEventListener('change', onMql)
+    onEv(mql, 'change', onMql, 1)
   }
 }
 
@@ -138,13 +138,12 @@ function watchRightOffset(doc, onChange) {
     if (main) ro.observe(main)
   }
   const win = doc.defaultView || (typeof window !== 'undefined' ? window : null)
-  const hasResize = win && typeof win.addEventListener === 'function'
-  if (hasResize) win.addEventListener('resize', onChange)
+  onEv(win, 'resize', onChange)
 
   return () => {
     if (observer) observer.disconnect()
     if (ro) ro.disconnect()
-    if (hasResize) win.removeEventListener('resize', onChange)
+    onEv(win, 'resize', onChange, 1)
   }
 }
 
@@ -301,8 +300,8 @@ function createPointerGlowManager(doc) {
     px = event.clientX
     py = event.clientY
     if (!rafId) {
-      if (typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(updateFrame)
-      else updateFrame()
+      rafId = rAF(updateFrame)
+      if (!rafId) updateFrame()
     }
   }
 
@@ -313,11 +312,9 @@ function createPointerGlowManager(doc) {
     touched.forEach((el) => sp(el, '--dss-ma', '0'))
   }
 
-  if (win && typeof win.addEventListener === 'function') {
-    win.addEventListener('pointermove', onMove, { passive: true })
-    win.addEventListener('pointerleave', onLeave)
-    win.addEventListener('blur', onLeave)
-  }
+  onEv(win, 'pointermove', onMove, 0, { passive: true })
+  onEv(win, 'pointerleave', onLeave)
+  onEv(win, 'blur', onLeave)
 
   return {
     setEnabled(next) {
@@ -326,14 +323,35 @@ function createPointerGlowManager(doc) {
     },
     destroy() {
       enabled = false
-      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId)
+      cAF(rafId)
       rafId = 0
-      if (win && typeof win.removeEventListener === 'function') {
-        win.removeEventListener('pointermove', onMove)
-        win.removeEventListener('pointerleave', onLeave)
-        win.removeEventListener('blur', onLeave)
-      }
+      onEv(win, 'pointermove', onMove, 1)
+      onEv(win, 'pointerleave', onLeave, 1)
+      onEv(win, 'blur', onLeave, 1)
       clearAll()
     },
   }
+}
+
+// Only observe public status flags and the event type, never the draft text.
+function readPhase(doc) {
+  return qs(doc, '[data-dsh-center-col] [data-streaming="true"]') ? 'out' :
+    qs(doc, '[data-composer-card][aria-busy="true"],[data-dsh-center-col][aria-busy="true"]') ? 'in' : ''
+}
+
+function watchComposer(doc, fn) {
+  const input = (e) => {
+    const el = e.target
+    if (!el.closest) return
+    const card = el.closest('[data-composer-card]') || (e.type === 'submit' && qs(el, '[data-composer-card]'))
+    if (!card) return
+    if (e.type === 'input') fn(card, false)
+    else if (e.type === 'submit' || (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !el.closest('button')) ||
+      (e.type === 'click' && el.closest('button:is([type="submit"],[aria-label*="发送"],[aria-label*="send" i],[aria-label*="submit" i]):not(:disabled)'))) fn(card, true)
+  }
+  const bind = rm => {
+    for (const e of ['input', 'submit', 'keydown', 'click']) onEv(doc, e, input, rm, true)
+  }
+  bind(0)
+  return () => bind(1)
 }

@@ -249,7 +249,7 @@ function buildSkinCss(model) {
     push(W + ' .dss-wp-scrim { position: absolute; inset: 0; background: ' + (prefs.wallpaper === 'custom' ? alpha(seed.canvas, Math.round(prefs.wallpaperScrim * 68)) : 'radial-gradient(85% 75% at 50% 45%, transparent 0%, ' + alpha(seed.canvas, dark ? 42 : 24) + ' 100%)') + '; }')
 
     // 三层异步 GPU 液态蓝宝石流光云（丝绒极光缓慢漂移，居中护眼不抢文字）
-    push(W + ' .dss-wp-flow { position: absolute; inset: -18%; pointer-events: none; filter: blur(56px); }')
+    push(W + ' .dss-wp-flow { position: absolute; inset: -10%; pointer-events: none; }')
     push(W + ' .dss-flow-orb { position: absolute; border-radius: 999px; will-change: transform; }')
     push(W + ' .dss-flow-a { left: 4%; top: 4%; width: 58%; height: 54%; background: radial-gradient(closest-side, ' + af(seed, dark ? 38 : 26) + ' 0%, ' + at(seed, dark ? 14 : 10) + ' 56%, transparent 100%); }')
     push(W + ' .dss-flow-b { right: 2%; top: 18%; width: 52%; height: 56%; background: radial-gradient(closest-side, ' + at(seed, dark ? 30 : 24) + ' 0%, ' + alpha('#38BDF8', dark ? 14 : 10) + ' 54%, transparent 100%); }')
@@ -455,29 +455,23 @@ function buildUiCss(model) {
   push('.dss-ws-item { padding: 6px 9px; border-radius: 9px; ' + C + 'font-size: 11.5px; color: var(--u-t2); text-align: left; cursor: pointer; ' + EL + ' }')
   push('.dss-key-list { display: grid; gap: 5px; }')
   push('.dss-key-row { ' + FX + 'justify-content: space-between; padding: 5px 9px; border-radius: 9px; ' + C + 'font-size: 11.5px; color: var(--u-t2); }')
-  push('.dss-dash-mini-wrap { position: fixed; z-index: 900; pointer-events: auto; }')
+  push('.dss-dash-mini-wrap { position: fixed; top: 51px; right: calc(var(--dss-right-offset, 14px) + 110px); z-index: 1200; pointer-events: auto; }')
+  push('.dss-dash-mini-wrap[data-dock="false"] { right: calc(var(--dss-right-offset, 14px) + 74px); }')
   push('.dss-dash-mini { height: 28px; padding: 0 11px; border-radius: 999px; ' + B + 'background: ' + panelBg + '; color: var(--u-t2); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--u-sh);' + bf('blur(16px)') + ' }')
 
-  // —— 高定蓝宝石光学雕花（多色标棱镜色散 + 轻透晶膜 + 四芒星芒呼吸 + 双轨流光）——
-  push('.dss-ornament-layer { position: fixed; inset: 0; z-index: 880; ' + PN + '--o-hi: ' + (dark ? '#EFF9FF' : '#1D4ED8') + '; --o-c1: ' + (dark ? '#38BDF8' : '#0284C7') + '; --o-c2: var(--u-at); --o-c3: ' + (dark ? '#A5B4FC' : '#6366F1') + '; }')
-  push('.dss-wing { position: fixed; ' + PN + 'color: var(--u-at); opacity: ' + (dark ? '0.86' : '0.74') + '; filter: drop-shadow(0 0 5px ' + alpha(dark ? '#38BDF8' : seed.accentFill, dark ? 34 : 22) + '); transition: transform 320ms ' + EASE + ', opacity 320ms ease, filter 320ms ease; }')
-  push('.dss-wing[data-focused="true"] { opacity: 1; filter: drop-shadow(0 0 11px ' + alpha(dark ? '#38BDF8' : seed.accentText, dark ? 68 : 48) + '); }')
-  push('.dss-wing[data-side="left"][data-focused="true"] { transform: translateX(-4px) translateY(-2px); }')
-  push('.dss-wing[data-side="right"][data-focused="true"] { transform: translateX(4px) translateY(-2px); }')
-  push('.dss-crown { position: fixed; ' + PN + 'color: var(--u-at); opacity: ' + (dark ? '0.84' : '0.72') + '; filter: drop-shadow(0 0 4px ' + alpha(dark ? '#38BDF8' : seed.accentFill, dark ? 28 : 18) + '); transition: opacity 280ms ease, filter 280ms ease; }')
-  push('.dss-crown[data-focused="true"] { opacity: 1; filter: drop-shadow(0 0 9px ' + alpha(dark ? '#38BDF8' : seed.accentText, dark ? 64 : 44) + '); }')
-  push('.dss-facet-rail { position: fixed; ' + PN + 'color: var(--u-at); opacity: ' + (dark ? '0.56' : '0.48') + '; transition: opacity 340ms ease, filter 340ms ease; }')
-  push('.dss-facet-rail[data-focused="true"] { opacity: ' + (dark ? '0.82' : '0.72') + '; filter: drop-shadow(0 0 8px ' + alpha(dark ? '#38BDF8' : seed.accentText, dark ? 44 : 32) + '); }')
-  push('.dss-filigree-pulse { stroke-dasharray: 28 220; stroke-dashoffset: 248; opacity: 0; }')
+  // 侧光不接管输入，仅在输入或发送时掠过边缘。
+  push('.dss-ornament-layer { position: fixed; z-index: 880; ' + PN + 'color: var(--o-c1); ' + (dark ? '--o-c1: #55ccff; --o-c3: #a6b8ff; --o-hi: #daffff;' : '--o-c1: #1469bb; --o-c3: #6665bd; --o-hi: #315b92;') + ' }')
+  push('.dss-ornament-layer svg { position: absolute; overflow: hidden; }')
+  push('.dss-ornament-layer .dss-frame-corner { position: fixed; opacity: .35; }')
+  push('.dss-wing, .dss-crown { opacity: .78; }')
+  push('.dss-facet-rail { opacity: .86; }')
   if (timing.animated) {
-    push('@keyframes dss-pulse-flow { 0% { stroke-dashoffset: 248; opacity: 0; } 14% { opacity: 0.88; } 68% { opacity: 0.52; } 100% { stroke-dashoffset: 0; opacity: 0; } }')
-    push('@keyframes dss-twinkle { 0%, 100% { opacity: 0.55; transform: scale(0.86); } 50% { opacity: 1; transform: scale(1.12); } }')
-    push('.dss-filigree-pulse { animation: dss-pulse-flow 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }')
-    push('.dss-pulse-2 { animation-delay: -3.3s; }')
-    push('.dss-star-twinkle, .dss-star-twinkle-2 { transform-box: fill-box; transform-origin: center; animation: dss-twinkle 4.6s ease-in-out infinite; }')
-    push('.dss-star-twinkle-2 { animation-duration: 6.4s; animation-delay: -2.1s; }')
+    push('@keyframes dss-ray { from { stroke-dashoffset: 14; } 50% { opacity: .65; } to { stroke-dashoffset: -100; } }')
+    push('.dss-facet-rail { transition: opacity 1.2s; }')
+    push('.dss-ornament-layer[data-focused="true"] .dss-facet-rail { opacity: 1; }')
+    push('[data-beat] .dss-filigree-pulse { stroke-dasharray: 14 104; animation: dss-ray .72s ease-out; }')
+    push('[data-beat] .dss-pulse-2 { animation-delay: .1s; }')
   }
-  push('.dss-frame-corner { position: fixed; ' + PN + 'color: var(--u-at); opacity: ' + (dark ? '0.26' : '0.28') + '; }')
 
   // 输入框上沿联动主角（dsh-pet 透明视频双槽无缝切换）+ 迷你蓝宝石贴身双宠
   push('.dss-companions { position: fixed; z-index: 950; height: 108px; ' + PN + 'overflow: visible; }')

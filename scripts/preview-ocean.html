@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ABYSS · 深度求索 — DSH 壁纸预览</title>
+  <style>
+    :root { color-scheme: dark; background: #031025; }
+    body { margin: 0; color: #e6f4ff; font: 14px/1.5 'Segoe UI','Microsoft YaHei',sans-serif; }
+    #deck { position: fixed; inset: auto 0 0; z-index: 5; padding: 60px clamp(18px,4vw,72px) 5vh;
+      display: flex; align-items: flex-end; gap: 24px; justify-content: space-between;
+      background: linear-gradient(transparent, #020b19dc); }
+    #deck[hidden] { display: none; }
+    h1 { font-size: 24px; font-weight: 500; margin: 0 0 6px; letter-spacing: .15em; }
+    h1 span { font: 600 12px 'Segoe UI',sans-serif; letter-spacing: .38em; color: #77e1ff; vertical-align: middle; }
+    #meter { color: #a5c2d8; font: 12px/1.5 Consolas,monospace; white-space: pre; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    button,select { background: #081e36df; border: 1px solid #addfff40; color: #e4f6ff; cursor: pointer;
+      border-radius: 10px; padding: 0 15px; font: inherit; height: 42px; }
+    button:hover,select:hover { border-color: #75e2ff; }
+    button:focus-visible,select:focus-visible { outline: 2px solid #89e2ff; outline-offset: 3px; }
+    #play { color: #032036; background: #8ee6ff; font-weight: 600; padding-inline: 22px; }
+    #play:hover { background: #c1f6ff; }
+    #play:disabled { opacity: .6; cursor: default; }
+    #toggle { position: fixed; right: 18px; top: 18px; z-index: 6; font-size: 12px; height: 32px; opacity: .76; }
+    #toggle:hover,#toggle:focus { opacity: 1; }
+    @media(max-width: 720px) { #deck { flex-direction: column; align-items: start; gap: 14px; }
+      button,select,#play { padding-inline: 10px; } }
+  </style>
+</head>
+<body>
+  <section id="deck" aria-label="壁纸预览">
+    <header>
+      <h1>深度求索 <span>ABYSS</span></h1>
+      <div id="meter">正在加载本地皮肤…</div>
+    </header>
+    <nav aria-label="场景控制">
+      <select id="scene" aria-label="选择壁纸">
+        <option value="frost-caustic">静谧蓝渊</option>
+        <option value="liquid-sapphire">流光蓝宝</option>
+        <option value="aurora">极夜洋流</option>
+        <option value="starfield">荧光生命</option>
+        <option value="matrix-mist">深渊测绘</option>
+      </select>
+      <button id="light">浅色</button>
+      <button id="play">观看鲸跃</button>
+    </nav>
+  </section>
+  <button id="toggle" aria-expanded="true" aria-controls="deck">收起面板</button>
+  <script>
+    // Stand in for the DSH loader. Keep the demo's preferences in this page only.
+    window.__ModuleLoader__ = { load(module) { window.skin = module.factory(() => null) } }
+  </script>
+  <script src="../lib/client.js"></script>
+  <script>
+    const byId = id => document.getElementById(id)
+    const deck = byId('deck'), meter = byId('meter'), scene = byId('scene')
+    const light = byId('light'), play = byId('play'), toggle = byId('toggle')
+    toggle.onclick = () => {
+      deck.hidden = !deck.hidden
+      toggle.textContent = deck.hidden ? '显示面板' : '收起面板'
+      toggle.setAttribute('aria-expanded', String(!deck.hidden))
+    }
+    function preview() {
+      const memory = new Map()
+      Object.defineProperty(window, 'localStorage', { value: {
+        getItem: key => memory.get(key) ?? null,
+        setItem: (key, value) => memory.set(key, value),
+        removeItem: key => memory.delete(key),
+      } })
+      window.skin.apply({})
+      const api = window.__dshSapphireSkin
+      api.setPrefs({ wallpaper: scene.value, colorMode: 'dark', motion: 'full' })
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+      function updateMeter() {
+        const info = api.oceanStats()
+        meter.textContent = reduced ? '系统已开启减少动态效果' : !info ? '当前环境不支持画布' :
+          `${info.renderer}  /  ${info.fps || '—'} FPS  /  ${info.frameMs || '—'} ms`
+        play.disabled = reduced || !info
+      }
+      scene.onchange = () => {
+        api.setPrefs({ wallpaper: scene.value })
+        play.textContent = scene.value === 'frost-caustic' ? '观看鲸跃' : '召唤巨鲸'
+        updateMeter()
+      }
+      light.onclick = () => {
+        const dark = api.prefs().colorMode !== 'dark'
+        api.setPrefs({ colorMode: dark ? 'dark' : 'light' })
+        light.textContent = dark ? '浅色' : '深色'
+        updateMeter()
+      }
+      play.onclick = () => api.triggerWhale()
+      updateMeter()
+      setInterval(() => { if (!deck.hidden && !document.hidden) updateMeter() }, 500)
+    }
+    try { preview() } catch (error) {
+      meter.textContent = '预览加载失败，请检查 lib/client.js'
+      document.querySelector('nav').hidden = true
+      console.error(error)
+    }
+  </script>
+</body>
+</html>
