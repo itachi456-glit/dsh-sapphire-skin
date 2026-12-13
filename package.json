@@ -33,6 +33,7 @@
   "files": [
     "lib",
     "assets/icon.svg",
+    "assets/icon.png",
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
